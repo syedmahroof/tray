@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\BranchAccess;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -84,6 +85,27 @@ class EnquiryController extends Controller
         return back();
     }
 
+    public function products(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+
+        $page = Product::query()->select(['id', 'name', 'code', 'brand_id', 'image_path'])->with('brand:id,name')->orderBy('name')->orderBy('id')
+            ->selectable()
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                foreach (preg_split('/\s+/', $search) as $term) {
+                    $query->where(fn ($query) => $query
+                        ->where('name', 'like', '%'.$term.'%')
+                        ->orWhere('code', 'like', '%'.$term.'%'));
+                }
+            }))
+            ->simplePaginate(20);
+
+        return response()->json([
+            'data' => $page->items(),
+            'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
+        ]);
+    }
+
     /**
      * Show the form for creating a new enquiry.
      */
@@ -93,7 +115,6 @@ class EnquiryController extends Controller
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
             'contacts' => Contact::query()->with('contactType:id,name')->orderBy('name')->get(['id', 'name', 'contact_type_id']),
             'projects' => Project::query()->orderBy('name')->get(['id', 'name']),
-            'products' => Product::query()->selectable()->with('brand:id,name')->orderBy('name')->get(['id', 'name', 'code', 'brand_id', 'image_path']),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             'statuses' => Enquiry::STATUSES,
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
@@ -135,12 +156,14 @@ class EnquiryController extends Controller
      */
     public function edit(Enquiry $enquiry): Response
     {
+        $enquiry->load('product:id,name,code,brand_id,image_path', 'product.brand:id,name');
+
         return Inertia::render('enquiries/Edit', [
+            'selectedProduct' => $enquiry->product,
             'enquiry' => $enquiry,
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
             'contacts' => Contact::query()->with('contactType:id,name')->orderBy('name')->get(['id', 'name', 'contact_type_id']),
             'projects' => Project::query()->orderBy('name')->get(['id', 'name']),
-            'products' => Product::query()->selectable([$enquiry->product_id])->with('brand:id,name')->orderBy('name')->get(['id', 'name', 'code', 'brand_id', 'image_path']),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             'statuses' => Enquiry::STATUSES,
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],

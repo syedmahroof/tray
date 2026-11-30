@@ -34,7 +34,7 @@ class SaveBuilderRequest extends FormRequest
             'assigned_to' => ['nullable', Rule::exists('users', 'id')],
             'branch_id' => [
                 Rule::requiredIf(BranchAccess::canChooseBranch()), 'nullable',
-                Rule::exists('branches', 'id'),
+                Rule::in(BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [$this->user()?->branch_id]),
             ],
             'builder_contacts' => ['nullable', 'array'],
             'builder_contacts.*.name' => ['required', 'string', 'max:255'],

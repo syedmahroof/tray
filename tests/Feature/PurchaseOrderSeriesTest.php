@@ -159,3 +159,15 @@ test('a purchase order prints in the quotation layout with discounted line price
 
     expect(OrderDocument::render($order, 'localhost')->output())->toStartWith('%PDF');
 });
+
+test('a standard purchase order fits twenty product lines on one page', function () {
+    $order = Order::factory()->purchase()->create(['branch_id' => $this->branch->id]);
+    OrderItem::factory()->count(20)->sequence(fn ($sequence) => [
+        'description' => 'Product line '.($sequence->index + 1),
+    ])->create(['order_id' => $order->id]);
+
+    $pdf = OrderDocument::render($order, 'localhost');
+    $pdf->render();
+
+    expect($pdf->getDomPDF()->getCanvas()->get_page_count())->toBe(1);
+});

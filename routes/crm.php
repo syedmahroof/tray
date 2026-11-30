@@ -50,6 +50,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('permission:enquiries.update')
         ->name('enquiries.status');
 
+    Route::get('enquiries/products', [EnquiryController::class, 'products'])
+        ->middleware('permission:enquiries.create|enquiries.view')
+        ->name('enquiries.products');
+
     Route::resource('enquiries', EnquiryController::class)
         ->middlewareFor(['index', 'show'], 'permission:enquiries.view')
         ->middlewareFor(['create', 'store'], 'permission:enquiries.create')

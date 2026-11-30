@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import ProductCombobox from '@/components/ProductCombobox.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,24 +16,22 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { productPickerOption } from '@/lib/products';
-import { edit, index, show, update } from '@/routes/enquiries';
-import {
-    contactOptionLabel
-    
-    
-    
-    
-    
+import { edit, index, show, update, products } from '@/routes/enquiries';
+import { contactOptionLabel } from '@/types';
+import type {
+    Branch,
+    ContactSelectOption,
+    Enquiry,
+    NamedOption,
+    ProductPickerOption,
 } from '@/types';
-import type {Branch, ContactSelectOption, Enquiry, NamedOption, ProductPickerOption} from '@/types';
 
 const props = defineProps<{
     enquiry: Enquiry;
     customers: NamedOption[];
     contacts: ContactSelectOption[];
     projects: NamedOption[];
-    products: ProductPickerOption[];
+    selectedProduct: ProductPickerOption | null;
     users: NamedOption[];
     statuses: string[];
     branches: Branch[];
@@ -69,7 +68,11 @@ const projectOptions = computed(() =>
 const userOptions = computed(() =>
     props.users.map((user) => ({ value: String(user.id), label: user.name })),
 );
-const productOptions = computed(() => props.products.map(productPickerOption));
+const selectedProduct = ref<ProductPickerOption | undefined>(
+    props.selectedProduct ?? undefined,
+);
+const searchProducts = (query: { search: string; page: number }) =>
+    products.url({ query });
 </script>
 
 <template>
@@ -137,17 +140,32 @@ const productOptions = computed(() => props.products.map(productPickerOption));
 
                 <div class="grid gap-2">
                     <Label for="product_id">Product</Label>
-                    <Combobox
+                    <input
+                        type="hidden"
                         name="product_id"
+                        :value="selectedProduct?.id ?? ''"
+                    />
+                    <ProductCombobox
+                        id="product_id"
                         placeholder="Select a product"
-                        :options="productOptions"
-                        thumbnails
                         :model-value="
-                            enquiry.product_id
-                                ? String(enquiry.product_id)
+                            selectedProduct
+                                ? String(selectedProduct.id)
                                 : undefined
                         "
+                        :selected="selectedProduct"
+                        :search-url="searchProducts"
+                        @select="selectedProduct = $event"
                     />
+                    <Button
+                        v-if="selectedProduct"
+                        type="button"
+                        variant="ghost"
+                        class="justify-self-start"
+                        @click="selectedProduct = undefined"
+                    >
+                        Clear product
+                    </Button>
                     <InputError :message="errors.product_id" />
                 </div>
             </div>

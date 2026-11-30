@@ -3,6 +3,7 @@
 use App\Models\Branch;
 use App\Models\Contact;
 use App\Models\Enquiry;
+use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 
@@ -107,4 +108,17 @@ test('the enquiry index can be filtered by assignee', function () {
             ->has('enquiries.data', 1)
             ->where('enquiries.data.0.id', $assigned->id)
             ->where('filters.assigned_to', (string) $assignee->id));
+});
+
+test('the enquiry product picker searches and paginates selectable products', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->getJson(route('enquiries.products'))->assertForbidden();
+    $user->assignRole('Admin');
+
+    Product::factory()->count(20)->create();
+    $match = Product::factory()->create(['name' => 'ZZZ Unique Valve', 'code' => 'PICKER-123']);
+
+    $this->getJson(route('enquiries.products'))->assertOk()->assertJsonCount(20, 'data')->assertJsonPath('next_page', 2);
+    $this->getJson(route('enquiries.products', ['page' => 2]))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('next_page', null);
+    $this->getJson(route('enquiries.products', ['search' => 'PICKER-123']))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $match->id);
 });

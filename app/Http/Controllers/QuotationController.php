@@ -9,11 +9,13 @@ use App\Mail\QuotationMail;
 use App\Models\Branch;
 use App\Models\Builder;
 use App\Models\Contact;
+use App\Models\ContactType;
 use App\Models\Customer;
 use App\Models\Enquiry;
 use App\Models\Product;
 use App\Models\ProductBranchPrice;
 use App\Models\Project;
+use App\Models\ProjectCategory;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
 use App\Models\Scopes\BranchScope;
@@ -447,6 +449,8 @@ class QuotationController extends Controller
                     'id' => $enquiry->id,
                     'name' => "#{$enquiry->id} — ".($enquiry->contact?->name ?? __('Enquiry')),
                 ]),
+            'contactTypes' => request()->user()->can('contacts.create') ? ContactType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']) : [],
+            'projectCategories' => request()->user()->can('projects.create') ? ProjectCategory::query()->orderBy('name')->get(['id', 'name']) : [],
             'builders' => Builder::withoutGlobalScope(BranchScope::class)->orderBy('name')->get(['id', 'name', 'gst_number']),
             'products' => $this->productOptions($keepProductIds),
             'statuses' => Quotation::STATUSES,

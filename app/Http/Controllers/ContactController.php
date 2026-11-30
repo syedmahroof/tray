@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\VisitReport;
 use App\Support\BranchAccess;
 use App\Support\RouteLocationFilter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -150,12 +151,19 @@ class ContactController extends Controller
     /**
      * Store a newly created contact.
      */
-    public function store(SaveContactRequest $request): RedirectResponse
+    public function store(SaveContactRequest $request): RedirectResponse|JsonResponse
     {
         $contact = Contact::create([
             ...$request->validated(),
             'created_by' => $request->user()->id,
         ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                ...$contact->only(['id', 'name', 'branch_id', 'gst_number', 'phone', 'email']),
+                'contact_type' => $contact->contactType()->first(['id', 'name']),
+            ], 201);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Contact created.')]);
 

@@ -226,3 +226,17 @@ test('quotation details require a valid ID', function () {
         callTrayTool('get_quotation_details', $arguments)->assertJsonPath('result.isError', true);
     }
 });
+
+test('purchase orders created by the tool use their branch series', function () {
+    $manager = trayManager();
+    $manager->branch->update(['purchase_order_prefix' => 'BR/PO/', 'purchase_order_next_number' => 20]);
+    $supplier = Supplier::factory()->create(['is_active' => true]);
+
+    $result = trayToolData(callTrayTool('create_purchase_order', [
+        'supplier_id' => $supplier->id,
+        'items' => [['description' => 'Pipe', 'quantity' => 1, 'unit_price' => 100]],
+    ]));
+
+    expect($result['document']['number'])->toBe('BR/PO/020')
+        ->and($manager->branch->refresh()->purchase_order_next_number)->toBe(21);
+});

@@ -34,7 +34,7 @@ class SaveProjectRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'branch_id' => [
                 Rule::requiredIf(BranchAccess::canChooseBranch()), 'nullable',
-                Rule::exists('branches', 'id'),
+                Rule::in(BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [$this->user()?->branch_id]),
             ],
             'owner_name' => ['nullable', 'string', 'max:255'],
             'owner_phone' => ['nullable', 'string', 'max:255'],

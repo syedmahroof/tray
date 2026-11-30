@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Models\Branch;
+use App\Models\Order;
+
 trait ComputesOrderTotals
 {
     /**
@@ -64,5 +67,32 @@ trait ComputesOrderTotals
                 'total' => round($subtotal - $discount + $totalTax, 2),
             ],
         ];
+    }
+
+    /**
+     * A purchase order raised by a branch with its own series takes the next
+     * number in it; every other order is numbered company-wide.
+     */
+    protected function generateOrderNumber(Order $order): string
+    {
+        if ($order->type === 'purchase') {
+            $branch = Branch::query()->whereKey($order->branch_id)->lockForUpdate()->first();
+
+            if ($branch?->hasPurchaseOrderSeries()) {
+                $next = max(1, $branch->purchase_order_next_number);
+
+                while (Order::query()->withoutGlobalScopes()->where('number', $branch->purchaseOrderNumber($next))->exists()) {
+                    $next++;
+                }
+
+                $branch->update(['purchase_order_next_number' => $next + 1]);
+
+                return $branch->purchaseOrderNumber($next);
+            }
+        }
+
+        $prefix = $order->type === 'sale' ? 'SO' : 'PO';
+
+        return "{$prefix}-".now()->format('Y').'-'.str_pad((string) $order->id, 5, '0', STR_PAD_LEFT);
     }
 }

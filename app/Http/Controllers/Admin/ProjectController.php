@@ -239,7 +239,7 @@ class ProjectController extends Controller
     /**
      * Store a newly created project.
      */
-    public function store(SaveProjectRequest $request): RedirectResponse
+    public function store(SaveProjectRequest $request): RedirectResponse|JsonResponse
     {
         $project = Project::create([
             ...$request->validated(),
@@ -253,6 +253,10 @@ class ProjectController extends Controller
         $project->products()->sync($request->validated('product_ids', []));
 
         $project->projectContacts()->createMany($request->validated('project_contacts', []));
+
+        if ($request->expectsJson()) {
+            return response()->json($project->only(['id', 'name', 'branch_id', 'gst_number', 'address']), 201);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project created.')]);
 

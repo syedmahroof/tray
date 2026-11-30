@@ -6,10 +6,12 @@ use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Builder;
 use App\Models\Contact;
+use App\Models\ContactType;
 use App\Models\Customer;
 use App\Models\Enquiry;
 use App\Models\Product;
 use App\Models\Project;
+use App\Models\ProjectCategory;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Support\QuotationInvoice;
@@ -961,4 +963,35 @@ test('the quotation index loads builders and projects and searches them by name'
         ->assertInertia(fn ($page) => $page
             ->has('quotations.data', 1)
             ->where('quotations.data.0.project.name', 'Harbour Towers'));
+});
+
+test('quotation pickers can save records and receive the created option as JSON', function () {
+    $branch = Branch::factory()->create();
+    $admin = User::factory()->create(['branch_id' => $branch->id]);
+    $admin->assignRole('Admin');
+    $contactType = ContactType::factory()->create(['is_active' => true]);
+    $category = ProjectCategory::factory()->create();
+
+    $this->actingAs($admin)->get(route('quotations.create'))->assertInertia(fn ($page) => $page
+        ->has('contactTypes')->has('projectCategories'));
+
+    $person = ['name' => 'Site Coordinator', 'role' => 'Coordinator', 'phone' => '5551234', 'email' => 'site@example.com'];
+
+    foreach ([
+        ['contacts', ['contact_type_id' => $contactType->id]],
+        ['projects', ['project_category_id' => $category->id, 'status' => 'planning', 'project_contacts' => [$person], 'owner_name' => 'Project Owner']],
+        ['builders', ['is_active' => true, 'builder_contacts' => [$person]]],
+    ] as [$resource, $fields]) {
+        $this->postJson(route($resource.'.store'), ['branch_id' => $branch->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $response = $this->postJson(route($resource.'.store'), [
+            ...$fields, 'gst_number' => 'TESTGST123', 'address' => 'Site address', 'name' => 'Quotation '.$resource, 'branch_id' => $branch->id,
+        ])->assertCreated()->assertJsonPath('name', 'Quotation '.$resource)->assertJsonPath('branch_id', $branch->id);
+        $this->assertDatabaseHas($resource, ['id' => $response->json('id'), 'name' => 'Quotation '.$resource]);
+    }
+
+    $this->assertDatabaseHas('builder_contacts', $person);
+    $this->assertDatabaseHas('project_contacts', $person);
+    $this->assertDatabaseHas('projects', ['name' => 'Quotation projects', 'owner_name' => 'Project Owner', 'address' => 'Site address']);
+    $this->assertDatabaseHas('contacts', ['name' => 'Quotation contacts', 'gst_number' => 'TESTGST123']);
 });

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ComputesOrderTotals;
 use App\Http\Requests\SaveOrderRequest;
-use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
@@ -93,7 +92,7 @@ class OrderController extends Controller
                 ...$computed['totals'],
                 'created_by' => $request->user()->id,
             ]);
-            $order->update(['number' => $this->generateNumber($order)]);
+            $order->update(['number' => $this->generateOrderNumber($order)]);
             $order->items()->createMany($computed['rows']);
 
             return $order;
@@ -290,32 +289,5 @@ class OrderController extends Controller
     private function resourceName(string $type): string
     {
         return $type === 'sale' ? 'sales-orders' : 'purchase-orders';
-    }
-
-    /**
-     * A purchase order raised by a branch with its own series takes the next
-     * number in it; every other order is numbered company-wide.
-     */
-    private function generateNumber(Order $order): string
-    {
-        if ($order->type === 'purchase') {
-            $branch = Branch::query()->whereKey($order->branch_id)->lockForUpdate()->first();
-
-            if ($branch?->hasPurchaseOrderSeries()) {
-                $next = max(1, $branch->purchase_order_next_number);
-
-                while (Order::query()->withoutGlobalScopes()->where('number', $branch->purchaseOrderNumber($next))->exists()) {
-                    $next++;
-                }
-
-                $branch->update(['purchase_order_next_number' => $next + 1]);
-
-                return $branch->purchaseOrderNumber($next);
-            }
-        }
-
-        $prefix = $order->type === 'sale' ? 'SO' : 'PO';
-
-        return "{$prefix}-".now()->format('Y').'-'.str_pad((string) $order->id, 5, '0', STR_PAD_LEFT);
     }
 }

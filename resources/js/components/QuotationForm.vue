@@ -7,6 +7,11 @@ import InputError from '@/components/InputError.vue';
 import ProductCombobox from '@/components/ProductCombobox.vue';
 import QuickCustomerDialog from '@/components/QuickCustomerDialog.vue';
 import type { QuickCustomer } from '@/components/QuickCustomerDialog.vue';
+import QuickQuotationRecordDialog from '@/components/QuickQuotationRecordDialog.vue';
+import type {
+    QuickRecord,
+    QuickRecordKind,
+} from '@/components/QuickQuotationRecordDialog.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -69,6 +74,8 @@ const props = defineProps<{
     })[];
     enquiries: NamedOption[];
     builders: (NamedOption & { gst_number?: string | null })[];
+    contactTypes: NamedOption[];
+    projectCategories: NamedOption[];
     products: QuotationProductOption[];
     statuses: string[];
     rateTiers: Record<RateTier, string>;
@@ -240,20 +247,54 @@ const onCustomerCreated = (customer: QuickCustomer) => {
         form.branch_id = String(customer.branch_id);
     }
 };
+const quickRecordKind = ref<QuickRecordKind>('contact');
+const quickRecordName = ref('');
+const isCreatingRecord = ref(false);
+const addedRecords = reactive<Record<QuickRecordKind, QuickRecord[]>>({
+    contact: [],
+    project: [],
+    builder: [],
+});
+const allContacts = computed(() => [
+    ...props.contacts,
+    ...addedRecords.contact,
+]);
+const allProjects = computed(() => [
+    ...props.projects,
+    ...addedRecords.project,
+]);
+const allBuilders = computed(() => [
+    ...props.builders,
+    ...addedRecords.builder,
+]);
+const permissions = computed(() => usePage().props.auth.permissions);
+const startRecordCreate = (kind: QuickRecordKind, name: string) => {
+    quickRecordKind.value = kind;
+    quickRecordName.value = name;
+    isCreatingRecord.value = true;
+};
+const onRecordCreated = (kind: QuickRecordKind, record: QuickRecord) => {
+    addedRecords[kind].push(record);
+    form[`${kind}_id`] = String(record.id);
+
+    if (!form.branch_id && record.branch_id && props.branches.length > 0) {
+        form.branch_id = String(record.branch_id);
+    }
+};
 const contactOptions = computed(() =>
-    props.contacts.map((c) => ({
+    allContacts.value.map((c) => ({
         value: String(c.id),
         label: c.contact_type ? `${c.name} (${c.contact_type.name})` : c.name,
     })),
 );
 const projectOptions = computed(() =>
-    props.projects.map((p) => ({ value: String(p.id), label: p.name })),
+    allProjects.value.map((p) => ({ value: String(p.id), label: p.name })),
 );
 const enquiryOptions = computed(() =>
     props.enquiries.map((e) => ({ value: String(e.id), label: e.name })),
 );
 const builderOptions = computed(() =>
-    props.builders.map((b) => ({ value: String(b.id), label: b.name })),
+    allBuilders.value.map((b) => ({ value: String(b.id), label: b.name })),
 );
 
 const addItem = () => form.items.push(emptyItem(form.rate_tier));
@@ -539,9 +580,9 @@ const suggestedGstin = computed(() => {
 
     return (
         byId(allCustomers.value, form.customer_id)?.gst_number ||
-        byId(props.contacts, form.contact_id)?.gst_number ||
-        byId(props.builders, form.builder_id)?.gst_number ||
-        byId(props.projects, form.project_id)?.gst_number ||
+        byId(allContacts.value, form.contact_id)?.gst_number ||
+        byId(allBuilders.value, form.builder_id)?.gst_number ||
+        byId(allProjects.value, form.project_id)?.gst_number ||
         ''
     );
 });
@@ -549,8 +590,9 @@ const suggestedGstin = computed(() => {
 /** The project is the site, so its address is where the goods go. */
 const suggestedSiteAddress = computed(
     () =>
-        props.projects.find((project) => String(project.id) === form.project_id)
-            ?.address ?? '',
+        allProjects.value.find(
+            (project) => String(project.id) === form.project_id,
+        )?.address ?? '',
 );
 
 /**
@@ -745,6 +787,14 @@ const submit = () => {
                                     v-model="form.contact_id"
                                     placeholder="Select a contact (optional)"
                                     :options="contactOptions"
+                                    :create-label="
+                                        permissions.includes('contacts.create')
+                                            ? 'Add a new contact'
+                                            : undefined
+                                    "
+                                    @create="
+                                        startRecordCreate('contact', $event)
+                                    "
                                 />
                                 <InputError :message="form.errors.contact_id" />
                             </div>
@@ -755,6 +805,14 @@ const submit = () => {
                                     v-model="form.project_id"
                                     placeholder="Select a project (optional)"
                                     :options="projectOptions"
+                                    :create-label="
+                                        permissions.includes('projects.create')
+                                            ? 'Add a new project'
+                                            : undefined
+                                    "
+                                    @create="
+                                        startRecordCreate('project', $event)
+                                    "
                                 />
                                 <InputError :message="form.errors.project_id" />
                             </div>
@@ -765,6 +823,14 @@ const submit = () => {
                                     v-model="form.builder_id"
                                     placeholder="Link a builder (optional)"
                                     :options="builderOptions"
+                                    :create-label="
+                                        permissions.includes('builders.create')
+                                            ? 'Add a new builder'
+                                            : undefined
+                                    "
+                                    @create="
+                                        startRecordCreate('builder', $event)
+                                    "
                                 />
                                 <InputError :message="form.errors.builder_id" />
                             </div>
@@ -1468,6 +1534,16 @@ const submit = () => {
                 </Button>
             </div>
 
+            <QuickQuotationRecordDialog
+                v-model:open="isCreatingRecord"
+                :kind="quickRecordKind"
+                :initial-name="quickRecordName"
+                :branch-id="form.branch_id"
+                :branches="branches"
+                :contact-types="contactTypes"
+                :project-categories="projectCategories"
+                @created="onRecordCreated"
+            />
             <QuickCustomerDialog
                 v-model:open="isCreatingCustomer"
                 :initial-name="newCustomerName"

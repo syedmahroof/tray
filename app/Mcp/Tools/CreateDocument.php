@@ -80,8 +80,7 @@ class CreateDocument extends Tool
                 $number = $this->generateQuotationNumber($record);
             } else {
                 $record = Models\Order::create([...$attributes, 'type' => $this->document === 'sales_order' ? 'sale' : 'purchase']);
-                $prefix = $record->type === 'sale' ? 'SO' : 'PO';
-                $number = $prefix.'-'.now()->format('Y').'-'.str_pad((string) $record->id, 5, '0', STR_PAD_LEFT);
+                $number = $this->generateOrderNumber($record);
             }
             $record->update(['number' => $number]);
             $record->items()->createMany($computed['rows']);

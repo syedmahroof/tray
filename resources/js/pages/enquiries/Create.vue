@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import ProductCombobox from '@/components/ProductCombobox.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,8 +17,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useDefaultAssignee } from '@/composables/useDefaultAssignee';
-import { productPickerOption } from '@/lib/products';
-import { create, index, store } from '@/routes/enquiries';
+import { create, index, store, products } from '@/routes/enquiries';
 import { contactOptionLabel } from '@/types';
 import type {
     Branch,
@@ -30,7 +30,6 @@ const props = defineProps<{
     customers: NamedOption[];
     contacts: ContactSelectOption[];
     projects: NamedOption[];
-    products: ProductPickerOption[];
     users: NamedOption[];
     statuses: string[];
     branches: Branch[];
@@ -71,7 +70,9 @@ const assignedTo = useDefaultAssignee();
 const userOptions = computed(() =>
     props.users.map((user) => ({ value: String(user.id), label: user.name })),
 );
-const productOptions = computed(() => props.products.map(productPickerOption));
+const selectedProduct = ref<ProductPickerOption>();
+const searchProducts = (query: { search: string; page: number }) =>
+    products.url({ query });
 </script>
 
 <template>
@@ -134,12 +135,32 @@ const productOptions = computed(() => props.products.map(productPickerOption));
 
                 <div class="grid gap-2">
                     <Label for="product_id">Product</Label>
-                    <Combobox
+                    <input
+                        type="hidden"
                         name="product_id"
-                        placeholder="Select a product"
-                        :options="productOptions"
-                        thumbnails
+                        :value="selectedProduct?.id ?? ''"
                     />
+                    <ProductCombobox
+                        id="product_id"
+                        placeholder="Select a product"
+                        :model-value="
+                            selectedProduct
+                                ? String(selectedProduct.id)
+                                : undefined
+                        "
+                        :selected="selectedProduct"
+                        :search-url="searchProducts"
+                        @select="selectedProduct = $event"
+                    />
+                    <Button
+                        v-if="selectedProduct"
+                        type="button"
+                        variant="ghost"
+                        class="justify-self-start"
+                        @click="selectedProduct = undefined"
+                    >
+                        Clear product
+                    </Button>
                     <InputError :message="errors.product_id" />
                 </div>
             </div>

@@ -6,7 +6,13 @@ import Combobox from '@/components/Combobox.vue';
 import InputError from '@/components/InputError.vue';
 import ProductCombobox from '@/components/ProductCombobox.vue';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -385,6 +391,11 @@ const submit = () => {
                     </TableBody>
                 </Table>
             </CardContent>
+            <CardFooter>
+                <Button type="button" variant="outline" @click="addItem">
+                    <Plus class="size-4" /> Add another item
+                </Button>
+            </CardFooter>
         </Card>
         <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
             <Card>

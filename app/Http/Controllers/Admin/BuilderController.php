@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\VisitReport;
 use App\Support\BranchAccess;
 use App\Support\RouteLocationFilter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -137,9 +138,9 @@ class BuilderController extends Controller
     /**
      * Store a newly created builder.
      */
-    public function store(SaveBuilderRequest $request): RedirectResponse
+    public function store(SaveBuilderRequest $request): RedirectResponse|JsonResponse
     {
-        DB::transaction(function () use ($request): void {
+        $builder = DB::transaction(function () use ($request): Builder {
             $builder = Builder::create([
                 ...$request->safe()->except('builder_contacts'),
                 'is_active' => $request->boolean('is_active'),
@@ -147,7 +148,13 @@ class BuilderController extends Controller
             ]);
 
             $builder->builderContacts()->createMany($request->validated('builder_contacts', []));
+
+            return $builder;
         });
+
+        if ($request->expectsJson()) {
+            return response()->json($builder->only(['id', 'name', 'branch_id', 'gst_number']), 201);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Builder created.')]);
 

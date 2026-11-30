@@ -37,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // The location lookup and quick-create endpoints are XHR-only, so their
         // validation failures must come back as JSON rather than a redirect.
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*', 'location/*', 'customers/quick'),
+            fn (Request $request): bool => $request->is('api/*', 'location/*', 'customers/quick')
+                || ($request->routeIs('contacts.store', 'projects.store', 'builders.store') && $request->expectsJson()),
         );
     })->create();

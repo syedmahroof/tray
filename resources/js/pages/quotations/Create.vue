@@ -24,6 +24,8 @@ defineProps<{
     projects: NamedOption[];
     enquiries: NamedOption[];
     builders: NamedOption[];
+    contactTypes: NamedOption[];
+    projectCategories: NamedOption[];
     products: QuotationProductOption[];
     statuses: string[];
     rateTiers: Record<RateTier, string>;
@@ -77,6 +79,8 @@ defineOptions({
             :projects="projects"
             :enquiries="enquiries"
             :builders="builders"
+            :contact-types="contactTypes"
+            :project-categories="projectCategories"
             :products="products"
             :statuses="statuses"
             :rate-tiers="rateTiers"

@@ -121,5 +121,14 @@ const fields = [
         >
             No additional contacts.
         </p>
+        <Button
+            v-if="contacts.length"
+            type="button"
+            variant="outline"
+            size="sm"
+            @click="addContact"
+        >
+            <Plus class="h-4 w-4" /> Add another contact
+        </Button>
     </div>
 </template>
