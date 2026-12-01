@@ -19,6 +19,7 @@ import {
     Route as RouteIcon,
     Shapes,
     Shield,
+    StickyNote,
     Tags,
     Truck,
     UserRound,
@@ -50,6 +51,7 @@ import {
     kanban as enquiriesKanban,
 } from '@/routes/enquiries';
 
+import { index as notesIndex } from '@/routes/sticky-notes';
 import { index as productCategoriesIndex } from '@/routes/product-categories';
 import {
     index as productsIndex,
@@ -83,6 +85,12 @@ const mainNavItems = computed<NavItem[]>(() => {
             href: dashboardUrl,
             icon: LayoutGrid,
             color: '#4f46e5',
+        },
+        {
+            title: 'Notes',
+            href: notesIndex(),
+            icon: StickyNote,
+            color: '#b45309',
         },
     ];
 
