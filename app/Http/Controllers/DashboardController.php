@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\DashboardFilterRequest;
 use App\Models\Branch;
 use App\Models\Builder;
 use App\Models\Contact;
@@ -13,30 +14,34 @@ use App\Models\User;
 use App\Models\VisitReport;
 use App\Support\ReminderNotifications;
 use Carbon\CarbonInterface;
-use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Builder as Query;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(DashboardFilterRequest $request): Response
     {
         $user = $request->user();
 
+        $filters = $request->validated();
+
         return Inertia::render('Dashboard', [
+            'filters' => (object) $filters,
+            'filterUsers' => $request->canFilter() ? User::query()->orderBy('name')->get(['id', 'name']) : null,
             'counts' => [
-                'contacts' => $user->can('contacts.view') ? Contact::query()->count() : null,
-                'enquiries' => $user->can('enquiries.view') ? Enquiry::query()->count() : null,
-                'projects' => $user->can('projects.view') ? Project::query()->count() : null,
-                'products' => $user->can('products.view') ? Product::query()->count() : null,
-                'builders' => $user->can('builders.view') ? Builder::query()->count() : null,
+                'contacts' => $user->can('contacts.view') ? $this->filtered(Contact::query(), $filters)->count() : null,
+                'enquiries' => $user->can('enquiries.view') ? $this->filtered(Enquiry::query(), $filters, 'assigned_to')->count() : null,
+                'projects' => $user->can('projects.view') ? $this->filtered(Project::query(), $filters)->count() : null,
+                'products' => $user->can('products.view') ? $this->filtered(Product::query(), $filters)->count() : null,
+                'builders' => $user->can('builders.view') ? $this->filtered(Builder::query(), $filters)->count() : null,
                 'branches' => $user->can('branches.view') ? Branch::query()->count() : null,
                 'users' => $user->can('users.view') ? User::query()->count() : null,
             ],
-            'enquiriesByStatus' => $user->can('enquiries.view') ? $this->enquiriesByStatus() : null,
-            'enquiriesByMonth' => $user->can('enquiries.view') ? $this->enquiriesByMonth() : null,
-            'contactsByType' => $user->can('contacts.view') ? $this->contactsByType() : null,
+            'enquiriesByStatus' => $user->can('enquiries.view') ? $this->enquiriesByStatus($filters) : null,
+            'enquiriesByMonth' => $user->can('enquiries.view') ? $this->enquiriesByMonth($filters) : null,
+            'contactsByType' => $user->can('contacts.view') ? $this->contactsByType($filters) : null,
             'todayFollowups' => $this->todayFollowups($user),
             'upcomingFollowups' => $this->upcomingFollowups($user),
             'reminders' => $this->reminders($user),
@@ -44,11 +49,12 @@ class DashboardController extends Controller
     }
 
     /**
+     * @param  array<string, mixed>  $filters
      * @return array<int, array{status: string, count: int}>
      */
-    private function enquiriesByStatus(): array
+    private function enquiriesByStatus(array $filters): array
     {
-        $counts = Enquiry::query()
+        $counts = $this->filtered(Enquiry::query(), $filters, 'assigned_to')
             ->selectRaw('status, count(*) as aggregate')
             ->groupBy('status')
             ->pluck('aggregate', 'status');
@@ -60,14 +66,24 @@ class DashboardController extends Controller
     }
 
     /**
+     * @param  array<string, mixed>  $filters
      * @return array<int, array{month: string, count: int}>
      */
-    private function enquiriesByMonth(): array
+    private function enquiriesByMonth(array $filters): array
     {
+        $query = $this->filtered(Enquiry::query(), $filters, 'assigned_to');
+
+        if (isset($filters['from']) || isset($filters['to'])) {
+            return $query->orderBy('created_at')->pluck('created_at')
+                ->countBy(fn (CarbonInterface $date): string => $date->format('M Y'))
+                ->map(fn (int $count, string $month): array => ['month' => $month, 'count' => $count])
+                ->values()->all();
+        }
+
         $start = Carbon::now()->startOfMonth()->subMonths(5);
 
         /** @var array<string, int> $counts */
-        $counts = Enquiry::query()
+        $counts = $query
             ->where('created_at', '>=', $start)
             ->pluck('created_at')
             ->map(fn (CarbonInterface $createdAt): string => $createdAt->format('Y-m'))
@@ -87,12 +103,13 @@ class DashboardController extends Controller
     }
 
     /**
+     * @param  array<string, mixed>  $filters
      * @return array<int, array{type: string, count: int}>
      */
-    private function contactsByType(): array
+    private function contactsByType(array $filters): array
     {
         return ContactType::query()
-            ->withCount('contacts')
+            ->withCount(['contacts' => fn ($query) => $this->filtered($query, $filters)])
             ->orderByDesc('contacts_count')
             ->get()
             ->map(fn (ContactType $contactType): array => [
@@ -100,6 +117,21 @@ class DashboardController extends Controller
                 'count' => $contactType->contacts_count,
             ])
             ->all();
+    }
+
+    /**
+     * @template T of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Query<T>  $query
+     * @param  array<string, mixed>  $filters
+     * @return Query<T>
+     */
+    private function filtered(Query $query, array $filters, string $userColumn = 'created_by'): Query
+    {
+        return $query
+            ->when($filters['user_id'] ?? null, fn ($query, $id) => $query->where($userColumn, $id))
+            ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('created_at', '>=', $date.' 00:00:00'))
+            ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('created_at', '<', Carbon::parse($date)->addDay()->startOfDay()));
     }
 
     private function todayFollowups(User $user)

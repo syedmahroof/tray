@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import {
     Building,
     Building2,
@@ -13,17 +14,23 @@ import {
     Phone,
 } from '@lucide/vue';
 import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
-import { formatDate } from '@/lib/utils';
-import { show as showVisitReport } from '@/routes/visit-reports';
 import DashboardBarChart from '@/components/charts/DashboardBarChart.vue';
 import DashboardDonutChart from '@/components/charts/DashboardDonutChart.vue';
+import Combobox from '@/components/Combobox.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import StatCard from '@/components/StatCard.vue';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formatDate } from '@/lib/utils';
 import { dashboard } from '@/routes';
+import { show as showVisitReport } from '@/routes/visit-reports';
 
 const props = defineProps<{
+    filters: { user_id?: number | string; from?: string; to?: string };
+    filterUsers: { id: number; name: string }[] | null;
     counts: {
         contacts: number | null;
         enquiries: number | null;
@@ -46,6 +53,32 @@ defineOptions({
         breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
     },
 });
+
+const filters = useForm({
+    user_id: props.filters.user_id ? String(props.filters.user_id) : undefined,
+    from: props.filters.from ?? '',
+    to: props.filters.to ?? '',
+});
+const userOptions = computed(() =>
+    (props.filterUsers ?? []).map((user) => ({
+        value: String(user.id),
+        label: user.name,
+    })),
+);
+const applyFilters = () =>
+    filters
+        .transform((data) => ({
+            user_id: data.user_id || undefined,
+            from: data.from || undefined,
+            to: data.to || undefined,
+        }))
+        .get(dashboard.url(), { preserveScroll: true });
+const clearFilters = () => {
+    filters.user_id = undefined;
+    filters.from = '';
+    filters.to = '';
+    applyFilters();
+};
 
 const statCards = computed(() =>
     (
@@ -133,6 +166,63 @@ const contactsByTypeData = computed(
             description="An overview of your CRM activity"
         />
 
+        <Card v-if="filterUsers">
+            <CardContent>
+                <form
+                    class="grid items-start gap-4 md:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_auto]"
+                    @submit.prevent="applyFilters"
+                >
+                    <div class="grid gap-2">
+                        <Label for="dashboard-user">User</Label>
+                        <Combobox
+                            id="dashboard-user"
+                            v-model="filters.user_id"
+                            :options="userOptions"
+                            placeholder="All users"
+                        />
+                        <InputError :message="filters.errors.user_id" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="dashboard-from">From date</Label>
+                        <Input
+                            id="dashboard-from"
+                            v-model="filters.from"
+                            type="date"
+                        />
+                        <InputError :message="filters.errors.from" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="dashboard-to">To date</Label>
+                        <Input
+                            id="dashboard-to"
+                            v-model="filters.to"
+                            type="date"
+                            :min="filters.from || undefined"
+                        />
+                        <InputError :message="filters.errors.to" />
+                    </div>
+                    <div class="flex gap-2 lg:pt-6">
+                        <Button type="submit" :disabled="filters.processing"
+                            >Apply filters</Button
+                        >
+                        <Button
+                            type="button"
+                            variant="outline"
+                            :disabled="filters.processing"
+                            @click="clearFilters"
+                            >Clear</Button
+                        >
+                    </div>
+                    <p
+                        class="text-sm text-muted-foreground md:col-span-3 lg:col-span-4"
+                    >
+                        Filters CRM counts and charts by creation date and user.
+                        Enquiries are matched by assignee.
+                    </p>
+                </form>
+            </CardContent>
+        </Card>
+
         <div class="grid gap-4 lg:grid-cols-3">
             <Card>
                 <CardHeader>
@@ -143,16 +233,39 @@ const contactsByTypeData = computed(
                 </CardHeader>
                 <CardContent>
                     <ul class="space-y-3">
-                        <li v-for="visit in todayFollowups" :key="visit.id" class="flex flex-col gap-1 border-b pb-2 last:border-0 last:pb-0">
-                            <Link :href="showVisitReport(visit.id)" class="font-medium hover:underline">
+                        <li
+                            v-for="visit in todayFollowups"
+                            :key="visit.id"
+                            class="flex flex-col gap-1 border-b pb-2 last:border-0 last:pb-0"
+                        >
+                            <Link
+                                :href="showVisitReport(visit.id)"
+                                class="font-medium hover:underline"
+                            >
                                 {{ visit.objective }}
                             </Link>
-                            <span class="text-sm text-muted-foreground flex items-center gap-2">
-                                <span v-if="visit.next_meeting_date === new Date().toISOString().split('T')[0]"><CalendarDays class="h-3 w-3 inline" /> Meet</span>
-                                <span v-else><Phone class="h-3 w-3 inline" /> Call</span>
+                            <span
+                                class="flex items-center gap-2 text-sm text-muted-foreground"
+                            >
+                                <span
+                                    v-if="
+                                        visit.next_meeting_date ===
+                                        new Date().toISOString().split('T')[0]
+                                    "
+                                    ><CalendarDays class="inline h-3 w-3" />
+                                    Meet</span
+                                >
+                                <span v-else
+                                    ><Phone class="inline h-3 w-3" /> Call</span
+                                >
                             </span>
                         </li>
-                        <li v-if="!todayFollowups.length" class="text-sm text-muted-foreground italic">No follow-ups for today.</li>
+                        <li
+                            v-if="!todayFollowups.length"
+                            class="text-sm text-muted-foreground italic"
+                        >
+                            No follow-ups for today.
+                        </li>
                     </ul>
                 </CardContent>
             </Card>
@@ -166,16 +279,39 @@ const contactsByTypeData = computed(
                 </CardHeader>
                 <CardContent>
                     <ul class="space-y-3">
-                        <li v-for="visit in upcomingFollowups" :key="visit.id" class="flex flex-col gap-1 border-b pb-2 last:border-0 last:pb-0">
-                            <Link :href="showVisitReport(visit.id)" class="font-medium hover:underline">
+                        <li
+                            v-for="visit in upcomingFollowups"
+                            :key="visit.id"
+                            class="flex flex-col gap-1 border-b pb-2 last:border-0 last:pb-0"
+                        >
+                            <Link
+                                :href="showVisitReport(visit.id)"
+                                class="font-medium hover:underline"
+                            >
                                 {{ visit.objective }}
                             </Link>
-                            <span class="text-sm text-muted-foreground flex items-center gap-2">
-                                <span v-if="visit.next_meeting_date"><CalendarDays class="h-3 w-3 inline" /> Meet on {{ formatDate(visit.next_meeting_date) }}</span>
-                                <span v-else-if="visit.next_call_date"><Phone class="h-3 w-3 inline" /> Call on {{ formatDate(visit.next_call_date) }}</span>
+                            <span
+                                class="flex items-center gap-2 text-sm text-muted-foreground"
+                            >
+                                <span v-if="visit.next_meeting_date"
+                                    ><CalendarDays class="inline h-3 w-3" />
+                                    Meet on
+                                    {{
+                                        formatDate(visit.next_meeting_date)
+                                    }}</span
+                                >
+                                <span v-else-if="visit.next_call_date"
+                                    ><Phone class="inline h-3 w-3" /> Call on
+                                    {{ formatDate(visit.next_call_date) }}</span
+                                >
                             </span>
                         </li>
-                        <li v-if="!upcomingFollowups.length" class="text-sm text-muted-foreground italic">No upcoming follow-ups.</li>
+                        <li
+                            v-if="!upcomingFollowups.length"
+                            class="text-sm text-muted-foreground italic"
+                        >
+                            No upcoming follow-ups.
+                        </li>
                     </ul>
                 </CardContent>
             </Card>
@@ -189,15 +325,28 @@ const contactsByTypeData = computed(
                 </CardHeader>
                 <CardContent>
                     <ul class="space-y-3">
-                        <li v-for="reminder in reminders" :key="reminder.id" class="flex flex-col gap-1 border-b pb-2 last:border-0 last:pb-0">
-                            <Link :href="reminder.url" class="font-medium hover:underline">
+                        <li
+                            v-for="reminder in reminders"
+                            :key="reminder.id"
+                            class="flex flex-col gap-1 border-b pb-2 last:border-0 last:pb-0"
+                        >
+                            <Link
+                                :href="reminder.url"
+                                class="font-medium hover:underline"
+                            >
                                 {{ reminder.title }}
                             </Link>
                             <span class="text-sm text-muted-foreground">
-                                {{ reminder.subject }} &bull; {{ formatDate(reminder.remind_at) }}
+                                {{ reminder.subject }} &bull;
+                                {{ formatDate(reminder.remind_at) }}
                             </span>
                         </li>
-                        <li v-if="!reminders.length" class="text-sm text-muted-foreground italic">No upcoming reminders.</li>
+                        <li
+                            v-if="!reminders.length"
+                            class="text-sm text-muted-foreground italic"
+                        >
+                            No upcoming reminders.
+                        </li>
                     </ul>
                 </CardContent>
             </Card>
