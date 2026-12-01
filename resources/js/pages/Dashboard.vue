@@ -166,63 +166,6 @@ const contactsByTypeData = computed(
             description="An overview of your CRM activity"
         />
 
-        <Card v-if="filterUsers">
-            <CardContent>
-                <form
-                    class="grid items-start gap-4 md:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_auto]"
-                    @submit.prevent="applyFilters"
-                >
-                    <div class="grid gap-2">
-                        <Label for="dashboard-user">User</Label>
-                        <Combobox
-                            id="dashboard-user"
-                            v-model="filters.user_id"
-                            :options="userOptions"
-                            placeholder="All users"
-                        />
-                        <InputError :message="filters.errors.user_id" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="dashboard-from">From date</Label>
-                        <Input
-                            id="dashboard-from"
-                            v-model="filters.from"
-                            type="date"
-                        />
-                        <InputError :message="filters.errors.from" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="dashboard-to">To date</Label>
-                        <Input
-                            id="dashboard-to"
-                            v-model="filters.to"
-                            type="date"
-                            :min="filters.from || undefined"
-                        />
-                        <InputError :message="filters.errors.to" />
-                    </div>
-                    <div class="flex gap-2 lg:pt-6">
-                        <Button type="submit" :disabled="filters.processing"
-                            >Apply filters</Button
-                        >
-                        <Button
-                            type="button"
-                            variant="outline"
-                            :disabled="filters.processing"
-                            @click="clearFilters"
-                            >Clear</Button
-                        >
-                    </div>
-                    <p
-                        class="text-sm text-muted-foreground md:col-span-3 lg:col-span-4"
-                    >
-                        Filters CRM counts and charts by creation date and user.
-                        Enquiries are matched by assignee.
-                    </p>
-                </form>
-            </CardContent>
-        </Card>
-
         <div class="grid gap-4 lg:grid-cols-3">
             <Card>
                 <CardHeader>
@@ -351,6 +294,68 @@ const contactsByTypeData = computed(
                 </CardContent>
             </Card>
         </div>
+
+        <form
+            v-if="filterUsers"
+            aria-label="Activity filters"
+            class="flex flex-wrap items-center gap-x-3 gap-y-2"
+            @submit.prevent="applyFilters"
+        >
+            <div class="flex w-full min-w-0 items-center gap-2 sm:w-44">
+                <Label for="dashboard-user" class="sr-only">User</Label>
+                <Combobox
+                    id="dashboard-user"
+                    v-model="filters.user_id"
+                    class="min-w-0 flex-1"
+                    :options="userOptions"
+                    placeholder="All users"
+                />
+            </div>
+            <div class="flex items-center gap-2">
+                <Label
+                    for="dashboard-from"
+                    class="text-xs text-muted-foreground"
+                    >From</Label
+                >
+                <Input
+                    id="dashboard-from"
+                    v-model="filters.from"
+                    type="date"
+                    class="w-auto"
+                />
+            </div>
+            <div class="flex items-center gap-2">
+                <Label for="dashboard-to" class="text-xs text-muted-foreground"
+                    >To</Label
+                >
+                <Input
+                    id="dashboard-to"
+                    v-model="filters.to"
+                    type="date"
+                    class="w-auto"
+                    :min="filters.from || undefined"
+                />
+            </div>
+            <div class="flex items-center gap-1">
+                <Button type="submit" size="sm" :disabled="filters.processing"
+                    >Apply</Button
+                >
+                <Button
+                    v-if="filters.user_id || filters.from || filters.to"
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    :disabled="filters.processing"
+                    @click="clearFilters"
+                    >Clear</Button
+                >
+            </div>
+            <div v-if="filters.hasErrors" class="basis-full space-y-1">
+                <InputError :message="filters.errors.user_id" />
+                <InputError :message="filters.errors.from" />
+                <InputError :message="filters.errors.to" />
+            </div>
+        </form>
 
         <div
             class="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 xl:grid-cols-6"
