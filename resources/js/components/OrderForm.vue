@@ -54,6 +54,7 @@ const props = defineProps<{
     products: OrderProductOption[];
     statuses: string[];
     branches: Branch[];
+    branchTerms: Record<string, string | null>;
     defaultBranchId: number | null;
 }>();
 
@@ -73,6 +74,9 @@ const emptyItem = () => ({
 type OrderLine = ReturnType<typeof emptyItem>;
 const asId = (value?: number | null) => (value ? String(value) : undefined);
 
+const defaultTermsFor = (branchId?: string | number | null) =>
+    props.branchTerms[String(branchId ?? props.defaultBranchId)] ?? '';
+
 const form = useForm({
     customer_id: asId(props.order?.customer_id ?? props.prefill?.customer_id),
     supplier_id: asId(props.order?.supplier_id),
@@ -90,7 +94,7 @@ const form = useForm({
     branch_id: asId(props.order?.branch_id),
     discount: props.order?.discount ?? '0',
     notes: props.order?.notes ?? '',
-    terms: props.order?.terms ?? '',
+    terms: props.order ? (props.order.terms ?? '') : defaultTermsFor(),
     items: props.order?.items.length
         ? props.order.items.map(
               (item): OrderLine => ({
@@ -107,6 +111,19 @@ const form = useForm({
           )
         : [emptyItem()],
 });
+
+watch(
+    () => form.branch_id,
+    (branch, previousBranch) => {
+        if (
+            !props.order &&
+            !isSale &&
+            form.terms === defaultTermsFor(previousBranch)
+        ) {
+            form.terms = defaultTermsFor(branch);
+        }
+    },
+);
 
 const partyOptions = computed(() =>
     (isSale ? props.customers : props.suppliers).map((party) => ({

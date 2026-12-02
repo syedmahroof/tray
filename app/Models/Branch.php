@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $bank_account_number
  * @property string|null $bank_branch
  * @property string|null $bank_ifsc
+ * @property string|null $purchase_order_terms
  * @property string|null $quotation_terms
  * @property string|null $quotation_details
  * @property string|null $quotation_prefix
@@ -48,7 +49,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'name', 'code', 'address', 'city', 'is_active',
     'company_name', 'logo_path', 'letterhead_path', 'quotation_background_path', 'purchase_order_background_path', 'phone', 'mobile', 'email', 'website', 'gstin',
-    'bank_name', 'bank_account_number', 'bank_branch', 'bank_ifsc', 'quotation_terms', 'quotation_details',
+    'bank_name', 'bank_account_number', 'bank_branch', 'bank_ifsc', 'quotation_terms', 'purchase_order_terms', 'quotation_details',
     'quotation_prefix', 'quotation_next_number', 'purchase_order_prefix', 'purchase_order_next_number',
 ])]
 class Branch extends Model

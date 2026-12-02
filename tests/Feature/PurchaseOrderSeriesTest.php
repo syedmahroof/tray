@@ -199,3 +199,39 @@ test('purchase line units basis and adjustments are saved calculated and printed
         ->toMatch('/>7306<.*>MTR<.*>MRP<\/span>\s+100\.00.*-10%.*>84\.00<.*>168\.00</s')
         ->toMatch('/>COST<\/span>\s+100\.00.*\+20%.*>112\.00<.*>112\.00</s');
 });
+
+test('branch purchase terms are saved, suggested and copied to new purchase orders', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('Admin');
+    $terms = "Payment: 30 days\nDelivery: 7 days";
+    $this->actingAs($admin)->put(route('branches.update', $this->branch), [
+        'name' => $this->branch->name,
+        'code' => $this->branch->code,
+        'purchase_order_terms' => $terms,
+        'quotation_terms' => 'Quotation terms',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $other = Branch::factory()->create(['purchase_order_terms' => 'Other branch terms']);
+    $this->actingAs($this->manager)->get(route('purchase-orders.create'))
+        ->assertInertia(fn ($page) => $page
+            ->has('branchTerms', 1)
+            ->where('branchTerms.'.$this->branch->id, $terms)
+            ->missing('branchTerms.'.$other->id));
+
+    $number = raiseOrder($this->manager);
+    $order = Order::query()->where('number', $number)->sole();
+    expect($order->terms)->toBe($terms);
+    expect(view('orders.pdf', OrderDocument::for($order, 'localhost'))->render())->toContain('30 days', '7 days');
+
+    expect(Order::factory()->purchase()->create(['branch_id' => $this->branch->id, 'terms' => 'Custom terms'])->terms)->toBe('Custom terms')
+        ->and(Order::factory()->create(['branch_id' => $this->branch->id, 'terms' => null])->terms)->toBeNull();
+
+    $this->actingAs($admin)->put(route('branches.update', $this->branch), [
+        'name' => $this->branch->name,
+        'code' => $this->branch->code,
+        'purchase_order_terms' => '',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    expect($this->branch->fresh()->purchase_order_terms)->toBeNull()
+        ->and($this->branch->fresh()->quotation_terms)->toBe('Quotation terms')
+        ->and($order->fresh()->terms)->toBe($terms);
+});

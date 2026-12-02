@@ -197,7 +197,9 @@ defineProps<{
         </div>
 
         <div class="grid gap-2">
-            <Label for="quotation_terms">Default terms and conditions</Label>
+            <Label for="quotation_terms"
+                >Default quotation terms and conditions</Label
+            >
             <Textarea
                 id="quotation_terms"
                 name="quotation_terms"
@@ -209,6 +211,22 @@ defineProps<{
                 Used when a quotation has no terms of its own.
             </p>
             <InputError :message="errors.quotation_terms" />
+        </div>
+        <div class="grid gap-2">
+            <Label for="purchase_order_terms"
+                >Default purchase order terms and conditions</Label
+            >
+            <Textarea
+                id="purchase_order_terms"
+                name="purchase_order_terms"
+                rows="6"
+                placeholder="One term per line"
+                :default-value="branch?.purchase_order_terms ?? undefined"
+            />
+            <p class="text-sm text-muted-foreground">
+                Pre-filled on new purchase orders for this branch.
+            </p>
+            <InputError :message="errors.purchase_order_terms" />
         </div>
     </div>
 </template>

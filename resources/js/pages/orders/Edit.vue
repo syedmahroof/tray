@@ -20,6 +20,7 @@ const props = defineProps<{
     products: OrderProductOption[];
     statuses: string[];
     branches: Branch[];
+    branchTerms: Record<string, string | null>;
     defaultBranchId: number | null;
 }>();
 
@@ -68,6 +69,7 @@ defineOptions({
             :statuses="statuses"
             :branches="branches"
             :default-branch-id="defaultBranchId"
+            :branch-terms="branchTerms"
         />
     </div>
 </template>

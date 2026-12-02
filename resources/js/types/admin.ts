@@ -18,6 +18,7 @@ export type Branch = {
     email?: string | null;
     website?: string | null;
     gstin?: string | null;
+    purchase_order_terms?: string | null;
     quotation_terms?: string | null;
     /** The standard lines of this branch's "Quotation Details" box. */
     quotation_details?: string | null;

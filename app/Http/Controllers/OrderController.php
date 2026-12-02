@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ComputesOrderTotals;
 use App\Http\Requests\SaveOrderRequest;
+use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
@@ -242,6 +243,9 @@ class OrderController extends Controller
      */
     private function formData(string $type, ?Order $order = null): array
     {
+        $branches = BranchAccess::canChooseBranch() ? BranchAccess::options() : null;
+        $defaultBranchId = request()->user()?->branch_id;
+
         return [
             'customers' => $type === 'sale' ? Customer::query()->orderBy('name')->get(['id', 'name', 'gst_number']) : [],
             // Inactive suppliers are offered only to keep the one an order already has.
@@ -256,8 +260,11 @@ class OrderController extends Controller
                 ->whereKey($order->items->pluck('product_id')->filter()->all())
                 ->get(),
             'statuses' => Order::statusesFor($type),
-            'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
-            'defaultBranchId' => request()->user()?->branch_id,
+            'branches' => $branches ?? [],
+            'defaultBranchId' => $defaultBranchId,
+            'branchTerms' => $type === 'purchase' && $order === null
+                ? (object) Branch::query()->whereKey($branches?->modelKeys() ?? array_filter([$defaultBranchId]))->pluck('purchase_order_terms', 'id')->all()
+                : (object) [],
         ];
     }
 

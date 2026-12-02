@@ -52,6 +52,15 @@ class Order extends Model
     /** @use HasFactory<OrderFactory> */
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order): void {
+            if ($order->type === 'purchase' && ! array_key_exists('terms', $order->getAttributes())) {
+                $order->terms = $order->branch()->value('purchase_order_terms');
+            }
+        });
+    }
+
     public const array TYPES = ['sale', 'purchase'];
 
     public const array STATUSES = ['draft', 'confirmed', 'partially_fulfilled', 'fulfilled', 'cancelled'];

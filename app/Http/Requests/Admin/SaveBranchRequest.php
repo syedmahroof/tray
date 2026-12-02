@@ -57,6 +57,7 @@ class SaveBranchRequest extends FormRequest
             'bank_account_number' => ['nullable', 'string', 'max:50'],
             'bank_branch' => ['nullable', 'string', 'max:255'],
             'bank_ifsc' => ['nullable', 'string', 'max:20'],
+            'purchase_order_terms' => ['nullable', 'string', 'max:5000'],
             'quotation_terms' => ['nullable', 'string', 'max:5000'],
             'quotation_details' => ['nullable', 'string', 'max:2000'],
             'quotation_prefix' => ['nullable', 'string', 'max:50'],
