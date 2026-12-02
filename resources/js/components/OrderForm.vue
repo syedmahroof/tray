@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import { Plus, Trash2 } from '@lucide/vue';
-import { computed, reactive } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import InputError from '@/components/InputError.vue';
 import ProductCombobox from '@/components/ProductCombobox.vue';
@@ -63,10 +63,14 @@ const emptyItem = () => ({
     product_id: undefined as string | undefined,
     description: '',
     hsn_code: '',
+    unit: '',
+    price_basis: '' as '' | 'mrp' | 'cost',
+    adjustment_percent: '0',
     quantity: '1',
     unit_price: '0',
     tax_percentage: '18',
 });
+type OrderLine = ReturnType<typeof emptyItem>;
 const asId = (value?: number | null) => (value ? String(value) : undefined);
 
 const form = useForm({
@@ -88,14 +92,19 @@ const form = useForm({
     notes: props.order?.notes ?? '',
     terms: props.order?.terms ?? '',
     items: props.order?.items.length
-        ? props.order.items.map((item) => ({
-              product_id: asId(item.product_id),
-              description: item.description,
-              hsn_code: item.hsn_code ?? '',
-              quantity: item.quantity,
-              unit_price: item.unit_price,
-              tax_percentage: String(Number(item.tax_percentage)),
-          }))
+        ? props.order.items.map(
+              (item): OrderLine => ({
+                  product_id: asId(item.product_id),
+                  description: item.description,
+                  hsn_code: item.hsn_code ?? '',
+                  unit: item.unit ?? '',
+                  price_basis: item.price_basis ?? '',
+                  adjustment_percent: item.adjustment_percent ?? '0',
+                  quantity: item.quantity,
+                  unit_price: item.unit_price,
+                  tax_percentage: String(Number(item.tax_percentage)),
+              }),
+          )
         : [emptyItem()],
 });
 
@@ -130,6 +139,34 @@ const removeItem = (index: number) => {
         form.items.splice(index, 1);
     }
 };
+const units = ['Mtr', 'Nos', 'Kg', 'Sqm', 'Ltr', 'Set'];
+const pricingBranchId = computed(() =>
+    Number(form.branch_id || props.defaultBranchId),
+);
+const branchRates = (product?: OrderProductOption) =>
+    product?.branch_prices?.find(
+        (price) => Number(price.branch_id) === pricingBranchId.value,
+    );
+const setPriceBasis = (item: OrderLine, basis: OrderLine['price_basis']) => {
+    item.price_basis = basis;
+
+    if (!basis) {
+        return;
+    }
+
+    const price = branchRates(productFor(item.product_id))?.[basis];
+    item.unit_price = price == null ? '' : Number(price).toFixed(2);
+};
+
+watch(pricingBranchId, () => {
+    if (!isSale) {
+        for (const item of form.items) {
+            if (item.product_id && item.price_basis) {
+                setPriceBasis(item, item.price_basis);
+            }
+        }
+    }
+});
 const selectProduct = (index: number, product: OrderProductOption) => {
     const item = form.items[index];
     const previous = productFor(item.product_id);
@@ -144,9 +181,27 @@ const selectProduct = (index: number, product: OrderProductOption) => {
     item.hsn_code = product.hsn_code ?? item.hsn_code;
     item.tax_percentage = String(Number(product.tax_percentage));
     item.unit_price = product.taxable_amount ?? product.price ?? '0';
+
+    if (!isSale) {
+        item.unit =
+            units.find(
+                (unit) => unit.toLowerCase() === product.unit?.toLowerCase(),
+            ) ?? 'Nos';
+        item.adjustment_percent = '0';
+        const rates = branchRates(product);
+        setPriceBasis(
+            item,
+            rates?.cost != null ? 'cost' : rates?.mrp != null ? 'mrp' : '',
+        );
+    }
 };
-const lineTotal = (item: { quantity: string; unit_price: string }) =>
-    (Number(item.quantity) || 0) * (Number(item.unit_price) || 0);
+const lineTotal = (item: OrderLine) =>
+    (Number(item.quantity) || 0) *
+    (Number(item.unit_price) || 0) *
+    (1 +
+        (!isSale
+            ? Math.max(-100, Number(item.adjustment_percent) || 0) / 100
+            : 0));
 const subtotal = computed(() =>
     form.items.reduce((total, item) => total + lineTotal(item), 0),
 );
@@ -167,6 +222,16 @@ const tax = computed(() =>
 );
 const total = computed(() => subtotal.value - discount.value + tax.value);
 const submit = () => {
+    form.transform((data) => ({
+        ...data,
+        items: data.items.map((item) => ({
+            ...item,
+            unit: item.unit || null,
+            price_basis: item.price_basis || null,
+            adjustment_percent: item.adjustment_percent || null,
+        })),
+    }));
+
     if (props.order) {
         form.put(routes.update.url(props.order.id), { preserveScroll: true });
     } else {
@@ -299,9 +364,15 @@ const submit = () => {
                         <TableRow>
                             <TableHead class="w-72 pl-6">Product</TableHead>
                             <TableHead>Description *</TableHead>
-                            <TableHead>HSN</TableHead>
+                            <TableHead v-if="isSale">HSN</TableHead>
                             <TableHead class="text-right">Qty</TableHead>
-                            <TableHead class="text-right">Unit price</TableHead>
+                            <TableHead v-if="!isSale">Unit</TableHead>
+                            <TableHead class="text-right">{{
+                                isSale ? 'Unit price' : 'Price basis / rate'
+                            }}</TableHead>
+                            <TableHead v-if="!isSale" class="text-right"
+                                >Adjustment %</TableHead
+                            >
                             <TableHead class="text-right">GST %</TableHead>
                             <TableHead class="text-right">Amount</TableHead>
                             <TableHead class="pr-6" />
@@ -340,8 +411,15 @@ const submit = () => {
                                         ]
                                     "
                                 />
+                                <Input
+                                    v-if="!isSale"
+                                    v-model="item.hsn_code"
+                                    aria-label="HSN code"
+                                    placeholder="HSN code"
+                                    class="mt-1.5"
+                                />
                             </TableCell>
-                            <TableCell>
+                            <TableCell v-if="isSale">
                                 <Input v-model="item.hsn_code" />
                             </TableCell>
                             <TableCell>
@@ -353,13 +431,108 @@ const submit = () => {
                                     class="text-right"
                                 />
                             </TableCell>
-                            <TableCell>
+                            <TableCell v-if="!isSale" class="min-w-24">
+                                <Select v-model="item.unit">
+                                    <SelectTrigger aria-label="Unit"
+                                        ><SelectValue placeholder="Unit"
+                                    /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            v-for="unit in units"
+                                            :key="unit"
+                                            :value="unit"
+                                            >{{ unit }}</SelectItem
+                                        >
+                                    </SelectContent>
+                                </Select>
+                                <InputError
+                                    :message="
+                                        form.errors[`items.${index}.unit`]
+                                    "
+                                />
+                            </TableCell>
+                            <TableCell class="min-w-28">
+                                <Select
+                                    v-if="!isSale"
+                                    :model-value="item.price_basis || 'manual'"
+                                    @update:model-value="
+                                        (value) =>
+                                            setPriceBasis(
+                                                item,
+                                                value === 'mrp' ||
+                                                    value === 'cost'
+                                                    ? value
+                                                    : '',
+                                            )
+                                    "
+                                >
+                                    <SelectTrigger
+                                        aria-label="Price basis"
+                                        class="mb-1.5"
+                                        ><SelectValue
+                                    /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="manual"
+                                            >Manual</SelectItem
+                                        >
+                                        <SelectItem
+                                            value="mrp"
+                                            data-test="purchase-basis-mrp"
+                                            >MRP</SelectItem
+                                        >
+                                        <SelectItem
+                                            value="cost"
+                                            data-test="purchase-basis-cost"
+                                            >Cost</SelectItem
+                                        >
+                                    </SelectContent>
+                                </Select>
                                 <Input
                                     v-model="item.unit_price"
+                                    aria-label="Unit price"
+                                    :placeholder="
+                                        item.price_basis
+                                            ? 'Enter rate'
+                                            : undefined
+                                    "
+                                    required
                                     type="number"
                                     min="0"
                                     step="0.01"
                                     class="text-right"
+                                />
+                                <p
+                                    v-if="
+                                        !isSale &&
+                                        item.price_basis &&
+                                        branchRates(
+                                            productFor(item.product_id),
+                                        )?.[item.price_basis] == null
+                                    "
+                                    class="mt-1 text-xs text-muted-foreground"
+                                >
+                                    No saved rate. Enter it manually.
+                                </p>
+                            </TableCell>
+                            <TableCell v-if="!isSale" class="min-w-28">
+                                <Input
+                                    v-model="item.adjustment_percent"
+                                    aria-label="Adjustment percentage"
+                                    type="number"
+                                    min="-100"
+                                    max="999.99"
+                                    step="0.01"
+                                    class="text-right"
+                                />
+                                <p class="mt-1 text-xs text-muted-foreground">
+                                    − discount / + extra
+                                </p>
+                                <InputError
+                                    :message="
+                                        form.errors[
+                                            `items.${index}.adjustment_percent`
+                                        ]
+                                    "
                                 />
                             </TableCell>
                             <TableCell>

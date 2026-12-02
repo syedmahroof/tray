@@ -19,7 +19,7 @@ class OrderDocument
      * Everything the document is made of.
      *
      * @param  string  $host  the request host, which supplies company details a branch does not keep
-     * @return array{order: Order, company: array<string, mixed>, logo: string|null, background: string|null, brands: list<array{name: string, logo: string|null}>, lines: list<array{sl: int, description: string, hsn: string|null, quantity: float, unit: string, net_rate: float, net_amount: float}>, details: list<array{label: string|null, value: string}>}
+     * @return array{order: Order, company: array<string, mixed>, logo: string|null, background: string|null, brands: list<array{name: string, logo: string|null}>, lines: list<array{sl: int, description: string, hsn: string|null, quantity: float, unit: string, price_basis: string|null, base_rate: float, adjustment: float, net_rate: float, net_amount: float}>, details: list<array{label: string|null, value: string}>}
      */
     public static function for(Order $order, string $host): array
     {
@@ -74,7 +74,7 @@ class OrderDocument
      * The printed lines. As on a quotation, each line's price already carries
      * its share of the order discount, so the lines add up to the sub total.
      *
-     * @return list<array{sl: int, description: string, hsn: string|null, quantity: float, unit: string, net_rate: float, net_amount: float}>
+     * @return list<array{sl: int, description: string, hsn: string|null, quantity: float, unit: string, price_basis: string|null, base_rate: float, adjustment: float, net_rate: float, net_amount: float}>
      */
     public static function lines(Order $order): array
     {
@@ -86,9 +86,12 @@ class OrderDocument
             'description' => $item->description ?: (string) $item->product?->name,
             'hsn' => $item->hsn_code,
             'quantity' => (float) $item->quantity,
-            'unit' => $item->product?->unit ?: 'nos',
-            'net_rate' => round((float) $item->unit_price * $share, 2),
-            'net_amount' => round((float) $item->quantity * (float) $item->unit_price * $share, 2),
+            'unit' => $item->unit ?: ($item->product?->unit ?: 'nos'),
+            'price_basis' => $item->price_basis,
+            'base_rate' => (float) $item->unit_price,
+            'adjustment' => (float) $item->adjustment_percent,
+            'net_rate' => round((float) $item->unit_price * (1 + (float) $item->adjustment_percent / 100) * $share, 2),
+            'net_amount' => round((float) $item->quantity * (float) $item->unit_price * (1 + (float) $item->adjustment_percent / 100) * $share, 2),
         ])->all());
     }
 

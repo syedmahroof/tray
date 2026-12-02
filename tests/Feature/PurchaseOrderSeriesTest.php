@@ -171,3 +171,27 @@ test('a standard purchase order fits twenty product lines on one page', function
 
     expect($pdf->getDomPDF()->getCanvas()->get_page_count())->toBe(1);
 });
+
+test('purchase line units basis and adjustments are saved calculated and printed', function () {
+    $supplier = Supplier::factory()->create();
+    $this->actingAs($this->manager)->post(route('purchase-orders.store'), [
+        'supplier_id' => $supplier->id,
+        'order_date' => '2026-12-02',
+        'status' => 'draft',
+        'supply_type' => 'inter',
+        'discount' => 20,
+        'items' => [
+            ['description' => 'Pipe', 'hsn_code' => '7306', 'quantity' => 2, 'unit' => 'Mtr', 'unit_price' => 100, 'price_basis' => 'mrp', 'adjustment_percent' => -10, 'tax_percentage' => 10],
+            ['description' => 'Clamp', 'quantity' => 1, 'unit' => 'Set', 'unit_price' => 100, 'price_basis' => 'cost', 'adjustment_percent' => 20, 'tax_percentage' => 10],
+        ],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $order = Order::query()->sole();
+    expect((float) $order->subtotal)->toBe(300.0)
+        ->and((float) $order->igst_amount)->toBe(28.0)
+        ->and((float) $order->total)->toBe(308.0);
+
+    $data = OrderDocument::for($order, 'localhost');
+    expect($data['lines'][0])->toMatchArray(['unit' => 'Mtr', 'price_basis' => 'mrp', 'base_rate' => 100.0, 'adjustment' => -10.0, 'net_amount' => 168.0]);
+    expect(view('orders.pdf', $data)->render())->toContain('HSN: 7306', 'MTR', 'MRP 100.00', 'COST 100.00', '+20%', '-10%');
+});

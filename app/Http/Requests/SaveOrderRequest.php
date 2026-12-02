@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\Product;
 use App\Support\BranchAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -47,6 +48,9 @@ class SaveOrderRequest extends FormRequest
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['nullable', Rule::exists('products', 'id')],
             'items.*.description' => ['required', 'string', 'max:255'],
+            'items.*.unit' => [Rule::excludeIf(! $isPurchase), 'nullable', Rule::in(Product::UNITS)],
+            'items.*.price_basis' => [Rule::excludeIf(! $isPurchase), 'nullable', Rule::in(['mrp', 'cost'])],
+            'items.*.adjustment_percent' => [Rule::excludeIf(! $isPurchase), 'nullable', 'numeric', 'between:-100,999.99', 'decimal:0,2'],
             'items.*.hsn_code' => ['nullable', 'string', 'max:20'],
             'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],

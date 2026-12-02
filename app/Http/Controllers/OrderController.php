@@ -203,7 +203,7 @@ class OrderController extends Controller
     {
         $search = trim((string) $request->query('search', ''));
 
-        $page = $this->productOptionsQuery()
+        $page = $this->productOptionsQuery($this->orderType($request))
             ->selectable()
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
                 foreach (preg_split('/\s+/', $search) as $term) {
@@ -225,10 +225,14 @@ class OrderController extends Controller
      *
      * @return EloquentBuilder<Product>
      */
-    private function productOptionsQuery(): EloquentBuilder
+    private function productOptionsQuery(string $type): EloquentBuilder
     {
         return Product::query()
             ->with('brand:id,name')
+            ->when($type === 'purchase', fn ($query) => $query->with([
+                'branchPrices' => fn ($prices) => $prices->select(['id', 'product_id', 'branch_id', 'mrp', 'cost'])
+                    ->whereIn('branch_id', BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [request()->user()?->branch_id]),
+            ]))
             ->orderBy('name')
             ->select(['id', 'name', 'code', 'brand_id', 'image_path', 'unit', 'hsn_code', 'price', 'taxable_amount', 'tax_percentage']);
     }
@@ -248,7 +252,7 @@ class OrderController extends Controller
                     ->get(['id', 'name', 'gst_number'])
                 : [],
             // Only the products the order already uses; the picker searches for the rest.
-            'products' => $order === null ? [] : $this->productOptionsQuery()
+            'products' => $order === null ? [] : $this->productOptionsQuery($type)
                 ->whereKey($order->items->pluck('product_id')->filter()->all())
                 ->get(),
             'statuses' => Order::statusesFor($type),

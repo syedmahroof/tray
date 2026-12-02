@@ -256,6 +256,9 @@ export type OrderStatus =
     | 'cancelled';
 
 export type OrderItem = {
+    unit?: string | null;
+    price_basis?: 'mrp' | 'cost' | null;
+    adjustment_percent?: string;
     id: number;
     order_id: number;
     product_id: number | null;
@@ -343,6 +346,11 @@ export type ProductPickerDetails = {
 export type ProductPickerOption = NamedOption & ProductPickerDetails;
 
 export type OrderProductOption = ProductPickerOption & {
+    branch_prices?: {
+        branch_id: number;
+        mrp: string | null;
+        cost: string | null;
+    }[];
     unit: string | null;
     hsn_code: string | null;
     price: string | null;

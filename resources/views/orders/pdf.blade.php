@@ -4,7 +4,7 @@
     /** @var string|null $logo */
     /** @var string|null $background */
     /** @var list<array{name: string, logo: string|null}> $brands */
-    /** @var list<array{sl: int, description: string, hsn: string|null, quantity: float, unit: string, net_rate: float, net_amount: float}> $lines */
+    /** @var list<array{sl: int, description: string, hsn: string|null, quantity: float, unit: string, price_basis: string|null, base_rate: float, adjustment: float, net_rate: float, net_amount: float}> $lines */
     /** @var list<array{label: string|null, value: string}> $details */
 
     // Laid out exactly as a quotation is, so the two print alike.
@@ -305,10 +305,10 @@
             <tr>
                 <th style="width: 4%;">#</th>
                 <th class="left" style="width: 53%;">Product Name</th>
-                <th style="width: 9%;">HSN Code</th>
+                <th style="width: 9%;">{{ $isSale ? 'HSN Code' : 'Adj. %' }}</th>
                 <th style="width: 6%;">Qty</th>
                 <th style="width: 6%;">Unit</th>
-                <th style="width: 10%;">Price</th>
+                <th style="width: 10%;">{{ $isSale ? 'Price' : 'MRP / Cost' }}</th>
                 <th style="width: 12%;">Amount</th>
             </tr>
         </thead>
@@ -316,11 +316,32 @@
             @foreach ($lines as $line)
                 <tr @class(['alt' => $loop->even])>
                     <td class="center muted">{{ $line['sl'] }}</td>
-                    <td><div class="product">{{ $line['description'] }}</div></td>
-                    <td class="center">{{ $line['hsn'] }}</td>
+                    <td>
+                        <div class="product">{{ $line['description'] }}</div>
+                        @if (! $isSale && filled($line['hsn']))
+                            <div class="muted">HSN: {{ $line['hsn'] }}</div>
+                        @endif
+                    </td>
+                    <td class="center">
+                        @if ($isSale)
+                            {{ $line['hsn'] }}
+                        @elseif ($line['adjustment'] !== 0.0)
+                            {{ $line['adjustment'] > 0 ? '+' : '' }}{{ $percent($line['adjustment']) }}%
+                        @else
+                            &mdash;
+                        @endif
+                    </td>
                     <td class="center">{{ $quantity($line['quantity']) }}</td>
                     <td class="center">{{ strtoupper($line['unit']) }}</td>
-                    <td class="right">{{ $plain($line['net_rate']) }}</td>
+                    <td class="right">
+                        @if (! $isSale && $line['price_basis'])
+                            {{ strtoupper($line['price_basis']) }} {{ $plain($line['base_rate']) }}
+                        @elseif (! $isSale && $line['adjustment'] !== 0.0)
+                            {{ $plain($line['base_rate']) }}
+                        @else
+                            {{ $plain($line['net_rate']) }}
+                        @endif
+                    </td>
                     <td class="right strong">{{ $plain($line['net_amount']) }}</td>
                 </tr>
             @endforeach

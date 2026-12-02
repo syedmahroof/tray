@@ -8,7 +8,7 @@ use App\Models\Order;
 trait ComputesOrderTotals
 {
     /**
-     * @param  array<int, array{product_id?: int|null, description: string, hsn_code?: string|null, quantity: numeric-string|float, unit_price: numeric-string|float, tax_percentage?: numeric-string|float|null}>  $items
+     * @param  array<int, array{product_id?: int|null, description: string, hsn_code?: string|null, unit?: string|null, price_basis?: string|null, adjustment_percent?: numeric-string|float|null, quantity: numeric-string|float, unit_price: numeric-string|float, tax_percentage?: numeric-string|float|null}>  $items
      * @return array{rows: array<int, array<string, mixed>>, totals: array<string, float>}
      */
     protected function computeOrderTotals(array $items, float $discount, string $supplyType): array
@@ -17,9 +17,12 @@ trait ComputesOrderTotals
         // product_id) to the end; sorting by their entered position undoes it.
         ksort($items);
 
+        $lineAmount = fn (array $item): float => (float) $item['quantity'] * (float) $item['unit_price']
+            * (1 + (float) ($item['adjustment_percent'] ?? 0) / 100);
+
         $subtotal = array_reduce(
             $items,
-            fn (float $carry, array $item): float => $carry + ((float) $item['quantity'] * (float) $item['unit_price']),
+            fn (float $carry, array $item): float => $carry + $lineAmount($item),
             0.0,
         );
 
@@ -28,7 +31,7 @@ trait ComputesOrderTotals
         $totalTax = 0.0;
 
         foreach ($items as $item) {
-            $base = (float) $item['quantity'] * (float) $item['unit_price'];
+            $base = $lineAmount($item);
             $allocatedDiscount = $subtotal > 0 ? $discount * ($base / $subtotal) : 0.0;
             $rate = (float) ($item['tax_percentage'] ?? 0);
             $taxAmount = round(max($base - $allocatedDiscount, 0) * $rate / 100, 2);
@@ -38,6 +41,9 @@ trait ComputesOrderTotals
                 'product_id' => $item['product_id'] ?? null,
                 'description' => $item['description'],
                 'hsn_code' => $item['hsn_code'] ?? null,
+                'unit' => $item['unit'] ?? null,
+                'price_basis' => $item['price_basis'] ?? null,
+                'adjustment_percent' => $item['adjustment_percent'] ?? 0,
                 'quantity' => $item['quantity'],
                 'unit_price' => $item['unit_price'],
                 'tax_percentage' => $rate,

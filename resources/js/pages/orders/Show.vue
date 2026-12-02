@@ -199,12 +199,30 @@ defineOptions({
                                 <TableCell>{{
                                     item.hsn_code ?? '—'
                                 }}</TableCell>
-                                <TableCell class="text-right tabular-nums">{{
-                                    item.quantity
-                                }}</TableCell>
-                                <TableCell class="text-right tabular-nums">{{
-                                    money(item.unit_price)
-                                }}</TableCell>
+                                <TableCell class="text-right tabular-nums"
+                                    >{{ item.quantity }}
+                                    <span v-if="item.unit">{{
+                                        item.unit
+                                    }}</span></TableCell
+                                >
+                                <TableCell class="text-right tabular-nums"
+                                    >{{ money(item.unit_price) }}
+                                    <span
+                                        v-if="item.price_basis"
+                                        class="uppercase"
+                                        >{{ item.price_basis }}</span
+                                    >
+                                    <div
+                                        v-if="Number(item.adjustment_percent)"
+                                        class="text-xs text-muted-foreground"
+                                    >
+                                        {{
+                                            Number(item.adjustment_percent) > 0
+                                                ? '+'
+                                                : ''
+                                        }}{{ Number(item.adjustment_percent) }}%
+                                    </div>
+                                </TableCell>
                                 <TableCell class="text-right tabular-nums"
                                     >{{ item.tax_percentage }}%</TableCell
                                 >
@@ -213,7 +231,12 @@ defineOptions({
                                     >{{
                                         money(
                                             Number(item.quantity) *
-                                                Number(item.unit_price) +
+                                                Number(item.unit_price) *
+                                                (1 +
+                                                    (Number(
+                                                        item.adjustment_percent,
+                                                    ) || 0) /
+                                                        100) +
                                                 Number(item.tax_amount),
                                         )
                                     }}</TableCell
