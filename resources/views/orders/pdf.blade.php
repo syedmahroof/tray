@@ -70,7 +70,8 @@
     // A short order keeps its items box open down the page, so the totals and
     // terms sit low instead of riding up under the first line.
     $pageBody = 1123 - $headerSpace - ($footerHeight + 34 + $footerLift);
-    $lineHeight = fn (array $line): int => 16 + 11 * max(0, (int) ceil(mb_strlen((string) $line['description']) / 62) - 1);
+    $descriptionColumns = $isSale ? 62 : 36;
+    $lineHeight = fn (array $line): int => 16 + 11 * max(0, (int) ceil(mb_strlen((string) $line['description']) / $descriptionColumns) - 1);
     $closingRows = max(count($terms), count(preg_split('/\R/u', (string) $order->notes, -1, PREG_SPLIT_NO_EMPTY)));
     $closingHeight = ($hasBank ? 150 : 115) + ($closingRows > 0 ? 30 + 10 * $closingRows : 0) + 65;
     $partiesHeight = 175 + 12 * max(0, count($details) - 4);
@@ -303,12 +304,16 @@
     <table class="items">
         <thead>
             <tr>
-                <th style="width: 4%;">#</th>
-                <th class="left" style="width: 53%;">Product Name</th>
-                <th style="width: 9%;">{{ $isSale ? 'HSN Code' : 'Adj. %' }}</th>
+                <th style="width: {{ $isSale ? 4 : 5 }}%;">{{ $isSale ? '#' : 'Sl No' }}</th>
+                <th class="left" style="width: {{ $isSale ? 53 : 31 }}%;">Product Name</th>
+                <th style="width: 9%;">{{ $isSale ? 'HSN Code' : 'HSN' }}</th>
                 <th style="width: 6%;">Qty</th>
                 <th style="width: 6%;">Unit</th>
-                <th style="width: 10%;">{{ $isSale ? 'Price' : 'MRP / Cost' }}</th>
+                <th style="width: {{ $isSale ? 10 : 11 }}%;">{{ $isSale ? 'Price' : 'MRP/Cost' }}</th>
+                @unless ($isSale)
+                    <th style="width: 9%;">Disc/Add</th>
+                    <th style="width: 11%;">Net Rate</th>
+                @endunless
                 <th style="width: 12%;">Amount</th>
             </tr>
         </thead>
@@ -316,38 +321,32 @@
             @foreach ($lines as $line)
                 <tr @class(['alt' => $loop->even])>
                     <td class="center muted">{{ $line['sl'] }}</td>
-                    <td>
-                        <div class="product">{{ $line['description'] }}</div>
-                        @if (! $isSale && filled($line['hsn']))
-                            <div class="muted">HSN: {{ $line['hsn'] }}</div>
-                        @endif
-                    </td>
-                    <td class="center">
-                        @if ($isSale)
-                            {{ $line['hsn'] }}
-                        @elseif ($line['adjustment'] !== 0.0)
-                            {{ $line['adjustment'] > 0 ? '+' : '' }}{{ $percent($line['adjustment']) }}%
-                        @else
-                            &mdash;
-                        @endif
-                    </td>
+                    <td><div class="product">{{ $line['description'] }}</div></td>
+                    <td class="center">{{ $line['hsn'] }}</td>
                     <td class="center">{{ $quantity($line['quantity']) }}</td>
                     <td class="center">{{ strtoupper($line['unit']) }}</td>
                     <td class="right">
                         @if (! $isSale && $line['price_basis'])
-                            {{ strtoupper($line['price_basis']) }} {{ $plain($line['base_rate']) }}
-                        @elseif (! $isSale && $line['adjustment'] !== 0.0)
-                            {{ $plain($line['base_rate']) }}
-                        @else
-                            {{ $plain($line['net_rate']) }}
+                            <span class="muted">{{ strtoupper($line['price_basis']) }}</span>
                         @endif
+                        {{ $plain($isSale ? $line['net_rate'] : $line['base_rate']) }}
                     </td>
+                    @unless ($isSale)
+                        <td class="center">
+                            @if ($line['adjustment'] !== 0.0)
+                                {{ $line['adjustment'] > 0 ? '+' : '' }}{{ $percent($line['adjustment']) }}%
+                            @else
+                                &mdash;
+                            @endif
+                        </td>
+                        <td class="right">{{ $plain($line['net_rate']) }}</td>
+                    @endunless
                     <td class="right strong">{{ $plain($line['net_amount']) }}</td>
                 </tr>
             @endforeach
             @if ($itemsFiller > 0)
                 <tr class="filler">
-                    <td colspan="7" style="height: {{ $itemsFiller }}px;"></td>
+                    <td colspan="{{ $isSale ? 7 : 9 }}" style="height: {{ $itemsFiller }}px;"></td>
                 </tr>
             @endif
         </tbody>

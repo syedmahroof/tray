@@ -164,6 +164,7 @@ test('a standard purchase order fits twenty product lines on one page', function
     $order = Order::factory()->purchase()->create(['branch_id' => $this->branch->id]);
     OrderItem::factory()->count(20)->sequence(fn ($sequence) => [
         'description' => 'Product line '.($sequence->index + 1),
+        'hsn_code' => '7306', 'price_basis' => 'mrp', 'adjustment_percent' => -10,
     ])->create(['order_id' => $order->id]);
 
     $pdf = OrderDocument::render($order, 'localhost');
@@ -193,5 +194,8 @@ test('purchase line units basis and adjustments are saved calculated and printed
 
     $data = OrderDocument::for($order, 'localhost');
     expect($data['lines'][0])->toMatchArray(['unit' => 'Mtr', 'price_basis' => 'mrp', 'base_rate' => 100.0, 'adjustment' => -10.0, 'net_amount' => 168.0]);
-    expect(view('orders.pdf', $data)->render())->toContain('HSN: 7306', 'MTR', 'MRP 100.00', 'COST 100.00', '+20%', '-10%');
+    $html = view('orders.pdf', $data)->render();
+    expect($html)->toMatch('/<th[^>]*>Sl No<.*Product Name<.*>HSN<.*>Qty<.*>Unit<.*>MRP\/Cost<.*>Disc\/Add<.*>Net Rate<.*>Amount</s')
+        ->toMatch('/>7306<.*>MTR<.*>MRP<\/span>\s+100\.00.*-10%.*>84\.00<.*>168\.00</s')
+        ->toMatch('/>COST<\/span>\s+100\.00.*\+20%.*>112\.00<.*>112\.00</s');
 });
