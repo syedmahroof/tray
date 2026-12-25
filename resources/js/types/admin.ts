@@ -59,6 +59,9 @@ export type UserListItem = {
     email: string;
     branch: Branch | null;
     roles: { id: number; name: string }[];
+    companies: NamedOption[];
+    /** False when the account also works for a company you cannot open. */
+    can_manage: boolean;
 };
 
 export type UserDetail = {
@@ -66,6 +69,7 @@ export type UserDetail = {
     name: string;
     email: string;
     branch_id: number | null;
+    company_ids: number[];
     branch_ids: number[];
     brand_ids: number[];
     role: string | null;
@@ -200,6 +204,28 @@ export type BuilderListItem = Builder & {
     assignee: NamedOption | null;
     creator: NamedOption | null;
 };
+
+/** A brand with how many products it has. */
+export type CompanyBrandOption = NamedOption & { products_count: number };
+
+/** Someone who can be given access to a company. */
+export type CompanyUserOption = NamedOption & {
+    role: string | null;
+    company_ids: number[];
+    /** Companies the user has access to, but no branch in. */
+    needs_branch_in: number[];
+};
+
+export type CompanySettings = NamedOption & {
+    sees_all_products: boolean;
+    brand_ids: number[];
+};
+
+/** A brand, with the companies that can see its products. */
+export type SharedBrandOption = NamedOption & { company_ids: number[] };
+
+/** A branch, with the company it belongs to. */
+export type CompanyOwnedOption = NamedOption & { company_id: number };
 
 export type NamedOption = {
     id: number;

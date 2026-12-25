@@ -47,7 +47,7 @@ class EnquiryController extends Controller
                 ->paginate(15)
                 ->withQueryString(),
             'statusCounts' => $this->statusCounts(),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'branches' => BranchAccess::options(),
             'filters' => [
                 'search' => $search,
@@ -119,7 +119,7 @@ class EnquiryController extends Controller
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
             'contacts' => Contact::query()->with('contactType:id,name')->orderBy('name')->get(['id', 'name', 'contact_type_id']),
             'projects' => Project::query()->orderBy('name')->get(['id', 'name']),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'statuses' => Enquiry::STATUSES,
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
             'preselectedContactId' => $request->integer('contact_id') ?: null,
@@ -168,7 +168,7 @@ class EnquiryController extends Controller
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
             'contacts' => Contact::query()->with('contactType:id,name')->orderBy('name')->get(['id', 'name', 'contact_type_id']),
             'projects' => Project::query()->orderBy('name')->get(['id', 'name']),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'statuses' => Enquiry::STATUSES,
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
         ]);

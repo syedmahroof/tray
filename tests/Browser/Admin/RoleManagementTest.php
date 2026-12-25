@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Spatie\Permission\Models\Role;
@@ -9,7 +10,7 @@ beforeEach(function () {
 });
 
 test('an admin can create and edit a role through the UI', function () {
-    $admin = User::factory()->create();
+    $admin = User::factory()->hasAttached(Company::all())->create();
     $admin->assignRole('Admin');
     $this->actingAs($admin);
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
 import SearchInput from '@/components/SearchInput.vue';
@@ -30,6 +30,11 @@ defineOptions({
     },
 });
 
+/** Roles are shared by every company, so only the group's admins edit them. */
+const coversGroup = computed(
+    () => usePage().props.company?.coversGroup ?? false,
+);
+
 const deleteDialogOpen = ref(false);
 const roleToDelete = ref<RoleSummary | null>(null);
 
@@ -50,7 +55,7 @@ const confirmDelete = (role: RoleSummary) => {
                 description="Manage roles and their permissions"
             />
 
-            <Button as-child>
+            <Button v-if="coversGroup" as-child>
                 <Link :href="create()"><Plus /> New role</Link>
             </Button>
         </div>
@@ -81,6 +86,7 @@ const confirmDelete = (role: RoleSummary) => {
                             <TableCell>{{ role.users_count }}</TableCell>
                             <TableCell class="space-x-1.5 text-right">
                                 <Button
+                                    v-if="coversGroup"
                                     variant="ghost"
                                     size="sm"
                                     as-child
@@ -93,6 +99,7 @@ const confirmDelete = (role: RoleSummary) => {
                                     </Link>
                                 </Button>
                                 <Button
+                                    v-if="coversGroup"
                                     variant="ghost"
                                     size="sm"
                                     class="bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-800 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-900/40 dark:hover:text-red-300"

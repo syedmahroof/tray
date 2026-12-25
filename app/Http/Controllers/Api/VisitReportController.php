@@ -3,7 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Contact;
+use App\Models\Customer;
+use App\Models\Project;
 use App\Models\VisitReport;
+use App\Rules\InCompany;
+use App\Support\BranchAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -96,14 +101,14 @@ class VisitReportController extends Controller
             'location_id' => 'nullable|integer|exists:locations,id',
             'route_id' => 'nullable|integer|exists:routes,id',
             'project_ids' => 'nullable|array',
-            'project_ids.*' => 'integer|exists:projects,id',
+            'project_ids.*' => ['integer', new InCompany(Project::class)],
             'customer_ids' => 'nullable|array',
-            'customer_ids.*' => 'integer|exists:customers,id',
+            'customer_ids.*' => ['integer', new InCompany(Customer::class)],
             'contact_ids' => 'nullable|array',
-            'contact_ids.*' => 'integer|exists:contacts,id',
+            'contact_ids.*' => ['integer', new InCompany(Contact::class)],
         ]);
 
-        $validated['branch_id'] = $request->user()?->branch_id ?? 1;
+        $validated['branch_id'] = BranchAccess::defaultBranchId();
         $validated['user_id'] = $request->user()?->id ?? 1;
 
         $visitReport = VisitReport::create(collect($validated)->except(['project_ids', 'customer_ids', 'contact_ids'])->all());
@@ -127,11 +132,11 @@ class VisitReportController extends Controller
             'location_id' => 'nullable|integer|exists:locations,id',
             'route_id' => 'nullable|integer|exists:routes,id',
             'project_ids' => 'nullable|array',
-            'project_ids.*' => 'integer|exists:projects,id',
+            'project_ids.*' => ['integer', new InCompany(Project::class)],
             'customer_ids' => 'nullable|array',
-            'customer_ids.*' => 'integer|exists:customers,id',
+            'customer_ids.*' => ['integer', new InCompany(Customer::class)],
             'contact_ids' => 'nullable|array',
-            'contact_ids.*' => 'integer|exists:contacts,id',
+            'contact_ids.*' => ['integer', new InCompany(Contact::class)],
         ]);
 
         $visitReport->update(collect($validated)->except(['project_ids', 'customer_ids', 'contact_ids'])->all());

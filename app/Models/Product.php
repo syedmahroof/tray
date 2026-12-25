@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Scopes\BrandScope;
+use App\Models\Scopes\CatalogueScope;
 use App\Support\StoredImage;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -75,10 +76,12 @@ class Product extends Model
     public const array UNITS = ['Mtr', 'Nos', 'Kg', 'Sqm', 'Ltr', 'Set'];
 
     /**
-     * Boot the model and restrict queries to the user's accessible brands.
+     * Boot the model and restrict queries to the brands the company
+     * in view and the user may see.
      */
     protected static function booted(): void
     {
+        static::addGlobalScope(new CatalogueScope('brand_id'));
         static::addGlobalScope(new BrandScope);
     }
 

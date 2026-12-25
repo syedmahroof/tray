@@ -3,9 +3,12 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\CompanyContext;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -34,6 +38,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Branch|null $branch
+ * @property-read Collection<int, Company> $companies
  * @property-read Collection<int, Branch> $branches
  * @property-read Collection<int, Brand> $brands
  */
@@ -97,6 +102,49 @@ class User extends Authenticatable implements PasskeyUser
         }
 
         return array_values(array_unique(array_map('intval', $ids)));
+    }
+
+    /**
+     * Get every company the user is allowed to open.
+     *
+     * @return BelongsToMany<Company, $this>
+     */
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class)->withTimestamps();
+    }
+
+    /**
+     * The people working for the companies in view. Those who run the whole
+     * group also see accounts that have not been given a company yet.
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function inView(Builder $query): void
+    {
+        $viewer = Auth::user();
+        $companyIds = CompanyContext::activeIds();
+        $seesEveryone = $viewer instanceof User
+            && CompanyContext::coversEveryCompany($viewer)
+            && count($companyIds) === CompanyContext::accessible($viewer)->count();
+
+        $query->where(fn (Builder $query) => $query
+            ->whereHas('companies', fn (Builder $companies) => $companies->whereIn('companies.id', $companyIds))
+            ->when($seesEveryone, fn (Builder $query) => $query->orWhereDoesntHave('companies')));
+    }
+
+    /**
+     * Whether the user may change the given account: only when every company
+     * it can open is one of their own.
+     */
+    public function canManage(User $account): bool
+    {
+        $accountCompanyIds = $account->companies()->pluck('companies.id');
+
+        return $accountCompanyIds->isEmpty()
+            ? CompanyContext::coversEveryCompany($this)
+            : $accountCompanyIds->diff(CompanyContext::accessible($this)->pluck('id'))->isEmpty();
     }
 
     /**

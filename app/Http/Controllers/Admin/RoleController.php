@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveRoleRequest;
+use App\Support\CompanyContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -38,6 +39,8 @@ class RoleController extends Controller
      */
     public function create(): Response
     {
+        $this->ensureCoversGroup();
+
         return Inertia::render('admin/roles/Create', [
             'permissionGroups' => $this->permissionGroups(),
         ]);
@@ -48,6 +51,8 @@ class RoleController extends Controller
      */
     public function store(SaveRoleRequest $request): RedirectResponse
     {
+        $this->ensureCoversGroup();
+
         $role = Role::create(['name' => $request->validated('name')]);
         $role->syncPermissions($request->validated('permissions', []));
 
@@ -61,6 +66,8 @@ class RoleController extends Controller
      */
     public function edit(Role $role): Response
     {
+        $this->ensureCoversGroup();
+
         return Inertia::render('admin/roles/Edit', [
             'role' => [
                 'id' => $role->id,
@@ -76,6 +83,8 @@ class RoleController extends Controller
      */
     public function update(SaveRoleRequest $request, Role $role): RedirectResponse
     {
+        $this->ensureCoversGroup();
+
         $role->update(['name' => $request->validated('name')]);
         $role->syncPermissions($request->validated('permissions', []));
 
@@ -89,6 +98,8 @@ class RoleController extends Controller
      */
     public function destroy(Role $role): RedirectResponse
     {
+        $this->ensureCoversGroup();
+
         if ($role->users()->exists()) {
             Inertia::flash('toast', ['type' => 'error', 'message' => __('Cannot delete a role that still has users assigned to it.')]);
 
@@ -116,5 +127,14 @@ class RoleController extends Controller
             ->map(fn (Collection $permissions): Collection => $permissions
                 ->map(fn (Permission $permission): string => $permission->name)
                 ->values());
+    }
+
+    /**
+     * Roles apply to every company, so only someone with access to all of
+     * them may change what a role can do.
+     */
+    private function ensureCoversGroup(): void
+    {
+        abort_unless(CompanyContext::coversEveryCompany(auth()->user()), 403, __('Roles are shared by every company.'));
     }
 }

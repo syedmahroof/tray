@@ -3,6 +3,8 @@ import { Form, Head, usePage } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AdditionalContacts from '@/components/AdditionalContacts.vue';
+import CompanyBadge from '@/components/CompanyBadge.vue';
+import CompanyField from '@/components/CompanyField.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -117,6 +119,9 @@ const dialogAction = computed(() =>
                             >
                                 <TableCell class="font-medium">
                                     {{ supplier.name }}
+                                    <CompanyBadge
+                                        :name="supplier.company?.name"
+                                    />
                                 </TableCell>
                                 <TableCell class="text-sm">
                                     <div>
@@ -218,6 +223,8 @@ const dialogAction = computed(() =>
                         {{ editing ? `Edit ${editing.name}` : 'New supplier' }}
                     </DialogTitle>
                 </DialogHeader>
+
+                <CompanyField v-if="!editing" :error="errors.company_id" />
 
                 <div class="grid gap-2">
                     <Label for="supplier-name">Name *</Label>

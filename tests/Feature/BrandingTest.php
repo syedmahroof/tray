@@ -1,9 +1,10 @@
 <?php
 
+use App\Models\Company;
 use App\Models\User;
 
 test('a known domain resolves to its own logo and name', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->hasAttached(Company::all())->create();
 
     $this->actingAs($user)
         ->get('https://crm.kaptechengineering.com/dashboard')

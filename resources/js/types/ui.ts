@@ -4,6 +4,14 @@ export type Branding = {
     logo: string | null;
 };
 
+/** The companies the user can open here; `current` is null while showing all. */
+export type CompanyView = {
+    current: number | null;
+    options: { id: number; name: string }[];
+    /** Whether the user has access to every company in the group. */
+    coversGroup: boolean;
+};
+
 export type Appearance = 'light' | 'dark' | 'system';
 export type ResolvedAppearance = 'light' | 'dark';
 

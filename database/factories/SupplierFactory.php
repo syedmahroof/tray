@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
 use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -18,6 +19,7 @@ class SupplierFactory extends Factory
     public function definition(): array
     {
         return [
+            'company_id' => fn () => Company::query()->orderBy('id')->value('id'),
             'name' => fake()->unique()->company(),
             'contact_person' => fake()->name(),
             'phone' => fake()->numerify('98########'),

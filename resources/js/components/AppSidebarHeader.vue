@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { Building2, ClipboardList, HardHat, Users } from '@lucide/vue';
 import AppearanceToggleDropdown from '@/components/AppearanceToggleDropdown.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import CompanySwitcher from '@/components/CompanySwitcher.vue';
 import GlobalSearchBar from '@/components/GlobalSearchBar.vue';
 import HeaderUserMenu from '@/components/HeaderUserMenu.vue';
 import NotificationsDropdown from '@/components/NotificationsDropdown.vue';
@@ -99,6 +100,7 @@ const shortcuts = [
             >
                 <GlobalSearchBar />
             </div>
+            <CompanySwitcher />
             <AppearanceToggleDropdown />
             <NotificationsDropdown />
             <HeaderUserMenu />

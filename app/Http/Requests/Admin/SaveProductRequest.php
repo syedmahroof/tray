@@ -2,8 +2,12 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Brand;
 use App\Models\ProductBranchPrice;
+use App\Models\ProductCategory;
+use App\Rules\InCompany;
 use App\Support\BranchAccess;
+use App\Support\CompanyContext;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -34,8 +38,9 @@ class SaveProductRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'product_category_id' => ['required', Rule::exists('product_categories', 'id')],
-            'brand_id' => ['nullable', Rule::exists('brands', 'id')],
+            'product_category_id' => ['required', new InCompany(ProductCategory::class)],
+            // Without a brand, a company limited to chosen brands could not see it.
+            'brand_id' => [Rule::requiredIf(CompanyContext::visibleBrandIds() !== null), 'nullable', new InCompany(Brand::class)],
             'code' => [
                 'nullable', 'string', 'max:50',
                 Rule::unique('products', 'code')->ignore($this->route('product')),
@@ -56,7 +61,6 @@ class SaveProductRequest extends FormRequest
             'prices' => ['sometimes', 'array'],
             'prices.*.branch_id' => [
                 'required', 'distinct',
-                Rule::exists('branches', 'id'),
                 Rule::in(BranchAccess::options()->pluck('id')->all()),
             ],
             'prices.*.remove' => ['nullable', 'boolean'],

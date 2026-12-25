@@ -23,7 +23,7 @@ class SupplierController extends Controller
         return Inertia::render('admin/suppliers/Index', [
             'suppliers' => Supplier::query()
                 ->withCount('purchaseOrders')
-                ->with('additionalContacts')
+                ->with(['additionalContacts', 'company:id,name'])
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('name', 'like', "%{$search}%")

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\Branding;
+use App\Support\CompanyContext;
 use App\Support\ReminderNotifications;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -43,6 +44,11 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'brand' => $this->brandForHost($request->getHost()),
+            'company' => fn () => $user ? [
+                'current' => CompanyContext::currentId(),
+                'options' => CompanyContext::options($user)->map->only(['id', 'name'])->all(),
+                'coversGroup' => CompanyContext::coversEveryCompany($user),
+            ] : null,
             'auth' => [
                 'user' => $user,
                 'roles' => fn () => $user?->getRoleNames() ?? [],

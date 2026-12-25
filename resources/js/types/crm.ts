@@ -330,6 +330,7 @@ export type Supplier = {
     is_active: boolean;
     purchase_orders_count?: number;
     additional_contacts?: ContactPerson[];
+    company?: NamedOption;
 };
 
 /** A customer or supplier in the order form's party picker. */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCompany;
 use App\Support\StoredImage;
 use Database\Factories\BranchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -47,13 +48,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, Brand> $brands
  */
 #[Fillable([
-    'name', 'code', 'address', 'city', 'is_active',
+    'company_id', 'name', 'code', 'address', 'city', 'is_active',
     'company_name', 'logo_path', 'letterhead_path', 'quotation_background_path', 'purchase_order_background_path', 'phone', 'mobile', 'email', 'website', 'gstin',
     'bank_name', 'bank_account_number', 'bank_branch', 'bank_ifsc', 'quotation_terms', 'purchase_order_terms', 'quotation_details',
     'quotation_prefix', 'quotation_next_number', 'purchase_order_prefix', 'purchase_order_next_number',
 ])]
 class Branch extends Model
 {
+    use BelongsToCompany;
+
     /** @use HasFactory<BranchFactory> */
     use HasFactory;
 

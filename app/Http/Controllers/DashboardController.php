@@ -29,7 +29,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Dashboard', [
             'filters' => (object) $filters,
-            'filterUsers' => $request->canFilter() ? User::query()->orderBy('name')->get(['id', 'name']) : null,
+            'filterUsers' => $request->canFilter() ? User::query()->inView()->orderBy('name')->get(['id', 'name']) : null,
             'counts' => [
                 'contacts' => $user->can('contacts.view') ? $this->filtered(Contact::query(), $filters)->count() : null,
                 'enquiries' => $user->can('enquiries.view') ? $this->filtered(Enquiry::query(), $filters, 'assigned_to')->count() : null,
@@ -37,7 +37,7 @@ class DashboardController extends Controller
                 'products' => $user->can('products.view') ? $this->filtered(Product::query(), $filters)->count() : null,
                 'builders' => $user->can('builders.view') ? $this->filtered(Builder::query(), $filters)->count() : null,
                 'branches' => $user->can('branches.view') ? Branch::query()->count() : null,
-                'users' => $user->can('users.view') ? User::query()->count() : null,
+                'users' => $user->can('users.view') ? User::query()->inView()->count() : null,
             ],
             'enquiriesByStatus' => $user->can('enquiries.view') ? $this->enquiriesByStatus($filters) : null,
             'enquiriesByMonth' => $user->can('enquiries.view') ? $this->enquiriesByMonth($filters) : null,

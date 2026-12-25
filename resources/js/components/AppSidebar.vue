@@ -25,6 +25,7 @@ import {
     UserRound,
     Users,
     Wallet,
+    Landmark,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -42,6 +43,7 @@ import { show as analyticsShow } from '@/routes/analytics';
 import { index as branchesIndex } from '@/routes/branches';
 import { index as brandsIndex } from '@/routes/brands';
 import { index as buildersIndex } from '@/routes/builders';
+import { index as companiesIndex } from '@/routes/companies';
 import { index as contactTypesIndex } from '@/routes/contact-types';
 import { index as contactsIndex } from '@/routes/contacts';
 import { index as countriesIndex } from '@/routes/countries';
@@ -51,7 +53,6 @@ import {
     kanban as enquiriesKanban,
 } from '@/routes/enquiries';
 
-import { index as notesIndex } from '@/routes/sticky-notes';
 import { index as productCategoriesIndex } from '@/routes/product-categories';
 import {
     index as productsIndex,
@@ -65,6 +66,7 @@ import { index as reportsIndex } from '@/routes/reports';
 import { index as rolesIndex } from '@/routes/roles';
 import { index as routesIndex } from '@/routes/routes';
 import { index as salesOrdersIndex } from '@/routes/sales-orders';
+import { index as notesIndex } from '@/routes/sticky-notes';
 import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as usersIndex } from '@/routes/users';
 import { index as visitReportsIndex } from '@/routes/visit-reports';
@@ -160,6 +162,13 @@ const adminNavItems = computed<NavItem[]>(() => {
             icon: Shield,
             color: '#9333ea',
         },
+        permissions.value.includes('companies.view') &&
+            usePage().props.company?.coversGroup === true && {
+                title: 'Companies',
+                href: companiesIndex(),
+                icon: Landmark,
+                color: '#0d9488',
+            },
         permissions.value.includes('branches.view') && {
             title: 'Branches',
             href: branchesIndex(),

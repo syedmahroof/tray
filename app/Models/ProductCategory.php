@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\CatalogueScope;
 use App\Support\StoredImage;
 use Database\Factories\ProductCategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,6 +28,14 @@ class ProductCategory extends Model
      * @var list<string>
      */
     protected $appends = ['image_url'];
+
+    /**
+     * Boot the model: only list the categories the company in view may see.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new CatalogueScope(null));
+    }
 
     /**
      * @return array<string, string>

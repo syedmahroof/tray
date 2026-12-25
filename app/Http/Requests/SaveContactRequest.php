@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesAdditionalContacts;
+use App\Models\User;
+use App\Rules\InCompany;
 use App\Support\BranchAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -34,10 +36,10 @@ class SaveContactRequest extends FormRequest
                 fn ($rule) => $rule->where('district_id', $this->input('district_id')),
             )],
             'route_id' => ['nullable', Rule::exists('routes', 'id')],
-            'assigned_to' => ['required', Rule::exists('users', 'id')],
+            'assigned_to' => ['required', new InCompany(User::class)],
             'branch_id' => [
                 Rule::requiredIf(BranchAccess::canChooseBranch()), 'nullable',
-                Rule::in(BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [$this->user()?->branch_id]),
+                Rule::in(BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [BranchAccess::defaultBranchId()]),
             ],
             ...$this->additionalContactRules(),
         ];

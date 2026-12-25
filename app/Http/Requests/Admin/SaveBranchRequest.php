@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Concerns\ValidatesCompany;
 use App\Models\Branch;
+use App\Models\Brand;
+use App\Rules\InCompany;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -10,6 +13,8 @@ use Illuminate\Validation\Rules\File;
 
 class SaveBranchRequest extends FormRequest
 {
+    use ValidatesCompany;
+
     /**
      * A blank next number leaves the branch's series where it is.
      */
@@ -32,6 +37,7 @@ class SaveBranchRequest extends FormRequest
         $branch = $this->route('branch');
 
         return [
+            ...$this->companyRules(),
             'name' => ['required', 'string', 'max:255'],
             'code' => [
                 'required', 'string', 'max:50',
@@ -65,7 +71,7 @@ class SaveBranchRequest extends FormRequest
             'purchase_order_prefix' => ['nullable', 'string', 'max:50'],
             'purchase_order_next_number' => ['sometimes', 'integer', 'min:1', 'max:99999999'],
             'brands' => ['nullable', 'array'],
-            'brands.*' => [Rule::exists('brands', 'id')],
+            'brands.*' => [new InCompany(Brand::class)],
         ];
     }
 }

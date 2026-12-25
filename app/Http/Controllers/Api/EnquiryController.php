@@ -3,7 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Contact;
+use App\Models\Customer;
 use App\Models\Enquiry;
+use App\Models\User;
+use App\Rules\InCompany;
+use App\Support\BranchAccess;
 use Illuminate\Http\Request;
 
 class EnquiryController extends Controller
@@ -47,17 +52,17 @@ class EnquiryController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'customer_id' => 'nullable|integer|exists:customers,id',
-            'contact_id' => 'required|integer|exists:contacts,id',
+            'customer_id' => ['nullable', 'integer', new InCompany(Customer::class)],
+            'contact_id' => ['required', 'integer', new InCompany(Contact::class)],
             'project_id' => 'nullable|integer',
             'product_id' => 'nullable|integer',
-            'assigned_to' => 'nullable|integer|exists:users,id',
+            'assigned_to' => ['nullable', 'integer', new InCompany(User::class)],
             'status' => 'required|string|in:new,in_progress,converted,lost',
             'source' => 'nullable|string',
             'remarks' => 'nullable|string',
         ]);
 
-        $validated['branch_id'] = $request->user()?->branch_id ?? 1;
+        $validated['branch_id'] = BranchAccess::defaultBranchId();
 
         $enquiry = Enquiry::create($validated);
 
@@ -67,11 +72,11 @@ class EnquiryController extends Controller
     public function update(Request $request, Enquiry $enquiry)
     {
         $validated = $request->validate([
-            'customer_id' => 'nullable|integer|exists:customers,id',
-            'contact_id' => 'required|integer|exists:contacts,id',
+            'customer_id' => ['nullable', 'integer', new InCompany(Customer::class)],
+            'contact_id' => ['required', 'integer', new InCompany(Contact::class)],
             'project_id' => 'nullable|integer',
             'product_id' => 'nullable|integer',
-            'assigned_to' => 'nullable|integer|exists:users,id',
+            'assigned_to' => ['nullable', 'integer', new InCompany(User::class)],
             'status' => 'required|string|in:new,in_progress,converted,lost',
             'source' => 'nullable|string',
             'remarks' => 'nullable|string',

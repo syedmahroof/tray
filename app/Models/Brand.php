@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\CatalogueScope;
+use App\Support\CompanyContext;
 use App\Support\StoredImage;
 use Database\Factories\BrandFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * @property int $id
@@ -27,6 +31,33 @@ class Brand extends Model
      * @var list<string>
      */
     protected $appends = ['logo_url'];
+
+    /**
+     * Boot the model: only list the brands the company in view may see. A
+     * company limited to chosen brands also gets the ones it adds itself.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new CatalogueScope('id'));
+
+        static::created(function (Brand $brand): void {
+            if (Auth::check() && CompanyContext::visibleBrandIds() !== null) {
+                $brand->companies()->attach(CompanyContext::activeIds());
+                CompanyContext::forgetBrands();
+            }
+        });
+    }
+
+    /**
+     * The companies this brand was chosen for. Companies that see every
+     * product are not listed.
+     *
+     * @return BelongsToMany<Company, $this>
+     */
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class)->withTimestamps();
+    }
 
     /**
      * @return array<string, string>

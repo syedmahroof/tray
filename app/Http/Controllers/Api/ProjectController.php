@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Builder;
 use App\Models\Project;
+use App\Models\User;
 use App\Models\VisitReport;
+use App\Rules\InCompany;
+use App\Support\BranchAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -40,7 +44,7 @@ class ProjectController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'project_category_id' => 'required|exists:project_categories,id',
-            'builder_id' => 'nullable|exists:builders,id',
+            'builder_id' => ['nullable', new InCompany(Builder::class)],
             'status' => 'required|in:planning,ongoing,completed',
             'address' => 'nullable|string',
             'country_id' => 'nullable|exists:countries,id',
@@ -57,10 +61,10 @@ class ProjectController extends Controller
             'pincode' => 'nullable|string|max:20',
             'expected_maturity' => 'nullable|date',
             'preferred_material' => 'nullable|string|max:255',
-            'assignee_id' => 'nullable|exists:users,id',
+            'assignee_id' => ['nullable', new InCompany(User::class)],
         ]);
 
-        $validated['branch_id'] = $request->user()->branch_id ?? 1;
+        $validated['branch_id'] = BranchAccess::defaultBranchId();
         $validated['created_by'] = $request->user()->id;
 
         $project = Project::create($validated);
@@ -81,7 +85,7 @@ class ProjectController extends Controller
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'project_category_id' => 'sometimes|required|exists:project_categories,id',
-            'builder_id' => 'nullable|exists:builders,id',
+            'builder_id' => ['nullable', new InCompany(Builder::class)],
             'status' => 'sometimes|required|in:planning,ongoing,completed',
             'address' => 'nullable|string',
             'country_id' => 'nullable|exists:countries,id',
@@ -98,7 +102,7 @@ class ProjectController extends Controller
             'pincode' => 'nullable|string|max:20',
             'expected_maturity' => 'nullable|date',
             'preferred_material' => 'nullable|string|max:255',
-            'assignee_id' => 'nullable|exists:users,id',
+            'assignee_id' => ['nullable', new InCompany(User::class)],
         ]);
 
         $project->update($validated);

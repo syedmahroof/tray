@@ -2,8 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -56,5 +58,23 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
             'two_factor_confirmed_at' => now(),
         ]);
+    }
+
+    /**
+     * Give the user the company of their branch, or the first company, unless
+     * the test says otherwise.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            if ($user->companies()->exists()) {
+                return;
+            }
+
+            $user->companies()->attach(
+                DB::table('branches')->where('id', $user->branch_id)->value('company_id')
+                    ?? Company::query()->orderBy('id')->value('id'),
+            );
+        });
     }
 }

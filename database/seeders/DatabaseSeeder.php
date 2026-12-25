@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Branch;
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -48,6 +49,7 @@ class DatabaseSeeder extends Seeder
 
         $superAdmin->assignRole('Super Admin');
         $superAdmin->branches()->sync([$branch->id]);
+        $superAdmin->companies()->sync(Company::query()->pluck('id'));
 
         $this->call([
             ProductPriceSeeder::class,

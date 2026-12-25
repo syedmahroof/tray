@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Branch;
+use App\Models\Company;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,6 +19,7 @@ class BranchFactory extends Factory
     public function definition(): array
     {
         return [
+            'company_id' => fn () => Company::query()->orderBy('id')->value('id'),
             'name' => fake()->city().' Branch',
             'code' => fake()->unique()->bothify('BR-####'),
             'address' => fake()->streetAddress(),

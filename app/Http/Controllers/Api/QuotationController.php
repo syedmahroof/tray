@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Concerns\ComputesQuotationTotals;
 use App\Http\Controllers\Controller;
+use App\Models\Product;
 use App\Models\Quotation;
+use App\Rules\InCompany;
+use App\Support\BranchAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -71,7 +74,7 @@ class QuotationController extends Controller
             'terms' => 'nullable|string',
             'details' => 'nullable|string|max:2000',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.product_id' => ['nullable', new InCompany(Product::class)],
             'items.*.description' => 'required|string|max:255',
             'items.*.hsn_code' => 'nullable|string|max:20',
             'items.*.quantity' => 'required|numeric|min:0.01',
@@ -92,7 +95,7 @@ class QuotationController extends Controller
         $quotation = DB::transaction(function () use ($request, $validated, $supplyType, $computed) {
             $quotation = Quotation::create([
                 ...collect($validated)->except(['items', 'discount', 'supply_type'])->all(),
-                'branch_id' => $request->user()?->branch_id ?? 1,
+                'branch_id' => BranchAccess::defaultBranchId(),
                 'number' => 'TEMP',
                 'version' => 1,
                 'supply_type' => $supplyType,
@@ -131,7 +134,7 @@ class QuotationController extends Controller
             'terms' => 'nullable|string',
             'details' => 'nullable|string|max:2000',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.product_id' => ['nullable', new InCompany(Product::class)],
             'items.*.description' => 'required|string|max:255',
             'items.*.hsn_code' => 'nullable|string|max:20',
             'items.*.quantity' => 'required|numeric|min:0.01',

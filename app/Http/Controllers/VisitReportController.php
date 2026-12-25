@@ -90,7 +90,7 @@ class VisitReportController extends Controller
                 ->withQueryString(),
             'visitReportsByType' => $this->visitReportsByType(),
             'visitTypes' => VisitReport::VISIT_TYPES,
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'projects' => Project::query()->orderBy('name')->get(['id', 'name']),
             ...RouteLocationFilter::options(self::LINKED_ENTITIES),
             'branches' => BranchAccess::options(),

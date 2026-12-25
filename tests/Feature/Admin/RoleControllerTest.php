@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Spatie\Permission\Models\Role;
@@ -20,14 +21,14 @@ test('users without permission cannot view roles', function () {
 });
 
 test('admins can view the roles index', function () {
-    $admin = User::factory()->create();
+    $admin = User::factory()->hasAttached(Company::all())->create();
     $admin->assignRole('Admin');
 
     $this->actingAs($admin)->get(route('roles.index'))->assertSuccessful();
 });
 
 test('admins can create a role with permissions', function () {
-    $admin = User::factory()->create();
+    $admin = User::factory()->hasAttached(Company::all())->create();
     $admin->assignRole('Admin');
 
     $this->actingAs($admin)
@@ -45,7 +46,7 @@ test('admins can create a role with permissions', function () {
 });
 
 test('admins can update a role and resync its permissions', function () {
-    $admin = User::factory()->create();
+    $admin = User::factory()->hasAttached(Company::all())->create();
     $admin->assignRole('Admin');
     $role = Role::create(['name' => 'Coordinator']);
     $role->syncPermissions(['contacts.view', 'contacts.create']);
@@ -62,7 +63,7 @@ test('admins can update a role and resync its permissions', function () {
 });
 
 test('a role cannot be deleted while it still has users', function () {
-    $admin = User::factory()->create();
+    $admin = User::factory()->hasAttached(Company::all())->create();
     $admin->assignRole('Admin');
     $role = Role::create(['name' => 'Coordinator']);
     User::factory()->create()->assignRole($role);
@@ -75,7 +76,7 @@ test('a role cannot be deleted while it still has users', function () {
 });
 
 test('admins can delete a role with no users', function () {
-    $admin = User::factory()->create();
+    $admin = User::factory()->hasAttached(Company::all())->create();
     $admin->assignRole('Admin');
     $role = Role::create(['name' => 'Coordinator']);
 
@@ -87,7 +88,7 @@ test('admins can delete a role with no users', function () {
 });
 
 test('the role index can be filtered by a search term', function () {
-    $admin = User::factory()->create();
+    $admin = User::factory()->hasAttached(Company::all())->create();
     $admin->assignRole('Admin');
     Role::findOrCreate('Auditor');
 

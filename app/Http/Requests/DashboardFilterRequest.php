@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
+use App\Rules\InCompany;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class DashboardFilterRequest extends FormRequest
 {
@@ -20,7 +21,7 @@ class DashboardFilterRequest extends FormRequest
         }
 
         return [
-            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
+            'user_id' => ['nullable', 'integer', new InCompany(User::class)],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', ...($this->filled('from') ? ['after_or_equal:from'] : [])],
         ];

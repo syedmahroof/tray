@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contact;
+use App\Models\User;
 use App\Models\VisitReport;
+use App\Rules\InCompany;
+use App\Support\BranchAccess;
 use Illuminate\Http\Request;
 
 class ContactController extends Controller
@@ -73,10 +76,10 @@ class ContactController extends Controller
             'district_id' => 'nullable|integer|exists:districts,id',
             'location_id' => 'nullable|integer|exists:locations,id',
             'route_id' => 'nullable|integer|exists:routes,id',
-            'assigned_to' => 'nullable|integer|exists:users,id',
+            'assigned_to' => ['nullable', 'integer', new InCompany(User::class)],
         ]);
 
-        $validated['branch_id'] = $request->user()?->branch_id ?? 1;
+        $validated['branch_id'] = BranchAccess::defaultBranchId();
         $validated['contact_type_id'] = $validated['contact_type_id'] ?? 1;
         $validated['created_by'] = $request->user()?->id ?? 1;
 
@@ -99,7 +102,7 @@ class ContactController extends Controller
             'district_id' => 'nullable|integer|exists:districts,id',
             'location_id' => 'nullable|integer|exists:locations,id',
             'route_id' => 'nullable|integer|exists:routes,id',
-            'assigned_to' => 'nullable|integer|exists:users,id',
+            'assigned_to' => ['nullable', 'integer', new InCompany(User::class)],
         ]);
 
         $contact->update($validated);

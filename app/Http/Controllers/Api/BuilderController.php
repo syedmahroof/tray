@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Builder;
+use App\Models\User;
 use App\Models\VisitReport;
+use App\Rules\InCompany;
+use App\Support\BranchAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -54,7 +57,7 @@ class BuilderController extends Controller
     {
         $validated = $this->validated($request);
 
-        $validated['branch_id'] = $request->user()->branch_id ?? 1;
+        $validated['branch_id'] = BranchAccess::defaultBranchId();
         $validated['created_by'] = $request->user()->id;
         $validated['is_active'] = $request->boolean('is_active', true);
 
@@ -108,7 +111,7 @@ class BuilderController extends Controller
             'district_id' => 'nullable|exists:districts,id',
             'location_id' => 'nullable|exists:locations,id',
             'route_id' => 'nullable|exists:routes,id',
-            'assigned_to' => 'nullable|integer|exists:users,id',
+            'assigned_to' => ['nullable', 'integer', new InCompany(User::class)],
         ]);
     }
 }

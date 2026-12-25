@@ -130,7 +130,7 @@ class ProductCategoryController extends Controller
      */
     public function destroy(ProductCategory $productCategory): RedirectResponse
     {
-        if ($productCategory->products()->exists()) {
+        if ($productCategory->products()->withoutGlobalScopes()->exists()) {
             Inertia::flash('toast', ['type' => 'error', 'message' => __('Cannot delete a category that still has products.')]);
 
             return back();

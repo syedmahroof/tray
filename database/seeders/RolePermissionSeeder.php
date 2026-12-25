@@ -33,7 +33,15 @@ class RolePermissionSeeder extends Seeder
         'products.price.view',
         'products.price.update',
         'products.price.history',
+        ...self::COMPANY_PERMISSIONS,
     ];
+
+    /**
+     * Which products each company sees. Only Super Admins start with these.
+     *
+     * @var list<string>
+     */
+    private const COMPANY_PERMISSIONS = ['companies.view', 'companies.update'];
 
     /**
      * @var list<string>
@@ -56,7 +64,7 @@ class RolePermissionSeeder extends Seeder
         }
 
         Role::findOrCreate('Super Admin')->syncPermissions(Permission::all());
-        Role::findOrCreate('Admin')->syncPermissions(Permission::all());
+        Role::findOrCreate('Admin')->syncPermissions(Permission::query()->whereNotIn('name', self::COMPANY_PERMISSIONS)->get());
 
         Role::findOrCreate('Manager')->syncPermissions([
             ...$this->permissionNames(['countries', 'states', 'districts'], ['view']),

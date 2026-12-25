@@ -90,7 +90,7 @@ class QuotationController extends Controller
                 ->paginate(15)
                 ->withQueryString(),
             'statuses' => Quotation::STATUSES,
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'branches' => BranchAccess::options(),
             'filters' => [
                 'search' => $search,
@@ -450,7 +450,7 @@ class QuotationController extends Controller
         return [
             'countries' => Country::query()->orderBy('name')->get(['id', 'name', 'code']),
             'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
             'contactTypes' => ContactType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'projectCategories' => ProjectCategory::query()->orderBy('name')->get(['id', 'name']),
@@ -492,13 +492,13 @@ class QuotationController extends Controller
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
             // Users who cannot pick a branch quote from their own, so the form
             // needs it to look up branch rates.
-            'defaultBranchId' => request()->user()?->branch_id,
+            'defaultBranchId' => BranchAccess::defaultBranchId(),
             // What the details box and the terms start as, for each branch the
             // quotation can be raised from.
             'branchDefaults' => Branch::query()
                 ->whereIn('id', BranchAccess::canChooseBranch()
                     ? BranchAccess::options()->pluck('id')->all()
-                    : array_filter([request()->user()?->branch_id]))
+                    : array_filter([BranchAccess::defaultBranchId()]))
                 ->get()
                 ->mapWithKeys(fn (Branch $branch): array => [
                     $branch->id => [

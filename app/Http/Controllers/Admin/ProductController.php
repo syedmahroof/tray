@@ -17,6 +17,7 @@ use App\Models\ProductPriceHistory;
 use App\Models\User;
 use App\Support\BranchAccess;
 use App\Support\BranchFilter;
+use App\Support\CompanyContext;
 use App\Support\PriceList\BranchPriceMatrix;
 use App\Support\PriceList\PriceCells;
 use App\Support\PriceList\PriceRow;
@@ -60,7 +61,7 @@ class ProductController extends Controller
 
         return Inertia::render('admin/products/Index', [
             'products' => $products,
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             ...$this->lookups(),
             'filters' => $filters,
         ]);
@@ -293,6 +294,14 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): RedirectResponse
     {
+        // Products are common, so a company that only sees some of them must
+        // not take one away from the others.
+        if (CompanyContext::visibleBrandIds() !== null && ! CompanyContext::coversEveryCompany(auth()->user())) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('This product is shared with another company and cannot be deleted here.')]);
+
+            return back();
+        }
+
         $product->delete();
         StoredImage::delete($product->image_path);
 
@@ -345,6 +354,8 @@ class ProductController extends Controller
     private function priceHistory(Request $request, Product $product)
     {
         return $product->priceHistories()
+            // Products are common to every company, their prices are not.
+            ->whereIn('branch_id', BranchAccess::options()->modelKeys())
             ->with(['user:id,name', 'branch:id,name,code'])
             ->when(
                 $request->input('history_branch_id'),

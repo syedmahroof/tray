@@ -44,7 +44,7 @@ class CustomerController extends Controller
                 ->orderBy('name')
                 ->paginate(15)
                 ->withQueryString(),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             ...RouteLocationFilter::options('customers'),
             'branches' => BranchAccess::options(),
             'stats' => AssignmentStats::for(Customer::query()),
@@ -65,7 +65,7 @@ class CustomerController extends Controller
         return Inertia::render('customers/Create', [
             'countries' => Country::query()->orderBy('name')->get(['id', 'name', 'code']),
             'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
         ]);
     }
@@ -129,7 +129,7 @@ class CustomerController extends Controller
             'customer' => $customer->load('additionalContacts'),
             'countries' => Country::query()->orderBy('name')->get(['id', 'name', 'code']),
             'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
         ]);
     }

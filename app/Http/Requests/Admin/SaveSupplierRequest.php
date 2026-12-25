@@ -3,14 +3,15 @@
 namespace App\Http\Requests\Admin;
 
 use App\Http\Requests\Concerns\ValidatesAdditionalContacts;
+use App\Http\Requests\Concerns\ValidatesCompany;
 use App\Models\Supplier;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class SaveSupplierRequest extends FormRequest
 {
     use ValidatesAdditionalContacts;
+    use ValidatesCompany;
 
     /**
      * Get the validation rules that apply to the request.
@@ -22,9 +23,10 @@ class SaveSupplierRequest extends FormRequest
         $supplier = $this->route('supplier');
 
         return [
+            ...$this->companyRules(),
             'name' => [
                 'required', 'string', 'max:255',
-                Rule::unique('suppliers', 'name')->ignore($supplier instanceof Supplier ? $supplier->id : null),
+                $this->uniqueInCompany('suppliers', 'name')->ignore($supplier instanceof Supplier ? $supplier->id : null),
             ],
             'contact_person' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],

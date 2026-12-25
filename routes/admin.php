@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\BranchController;
+use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middlewareFor('edit', 'permission:branches.view')
         ->middlewareFor('update', 'permission:branches.update')
         ->middlewareFor('destroy', 'permission:branches.delete');
+
+    Route::resource('companies', CompanyController::class)
+        ->only(['index', 'update'])
+        ->middlewareFor('index', 'permission:companies.view')
+        ->middlewareFor('update', 'permission:companies.update');
 
     Route::resource('roles', RoleController::class)
         ->except('show')

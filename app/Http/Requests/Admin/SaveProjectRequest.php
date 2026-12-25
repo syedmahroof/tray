@@ -2,7 +2,12 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Builder;
+use App\Models\Contact;
+use App\Models\Product;
 use App\Models\Project;
+use App\Models\User;
+use App\Rules\InCompany;
 use App\Support\BranchAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -18,7 +23,7 @@ class SaveProjectRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'builder_id' => ['nullable', Rule::exists('builders', 'id')],
+            'builder_id' => ['nullable', new InCompany(Builder::class)],
             'project_category_id' => ['required', Rule::exists('project_categories', 'id')],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['required', 'string', 'max:1000'],
@@ -34,7 +39,7 @@ class SaveProjectRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'branch_id' => [
                 Rule::requiredIf(BranchAccess::canChooseBranch()), 'nullable',
-                Rule::in(BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [$this->user()?->branch_id]),
+                Rule::in(BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [BranchAccess::defaultBranchId()]),
             ],
             'owner_name' => ['required', 'string', 'max:255'],
             'owner_phone' => ['required', 'string', 'max:255'],
@@ -43,11 +48,11 @@ class SaveProjectRequest extends FormRequest
             'pincode' => ['nullable', 'string', 'max:255'],
             'expected_maturity' => ['required', 'date'],
             'preferred_material' => ['nullable', 'string', 'max:255'],
-            'assignee_id' => ['required', Rule::exists('users', 'id')],
+            'assignee_id' => ['required', new InCompany(User::class)],
             'contacts' => ['nullable', 'array'],
-            'contacts.*' => ['required', Rule::exists('contacts', 'id')],
+            'contacts.*' => ['required', new InCompany(Contact::class)],
             'product_ids' => ['nullable', 'array'],
-            'product_ids.*' => ['required', Rule::exists('products', 'id')],
+            'product_ids.*' => ['required', new InCompany(Product::class)],
             'project_contacts' => ['nullable', 'array'],
             'project_contacts.*.name' => ['required', 'string', 'max:255'],
             'project_contacts.*.role' => ['nullable', 'string', 'max:255'],

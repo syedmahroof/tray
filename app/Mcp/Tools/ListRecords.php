@@ -50,6 +50,9 @@ class ListRecords extends Tool
         if ($this->module === 'branches') {
             $query->whereIn('id', BranchAccess::options()->modelKeys());
         }
+        if ($this->module === 'users') {
+            $query->inView();
+        }
         if (isset($validated['id'])) {
             $query->whereKey($validated['id']);
         }

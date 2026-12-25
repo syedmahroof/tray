@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\User;
+use App\Rules\InCompany;
+use App\Support\BranchAccess;
 use Illuminate\Http\Request;
 
 class CustomerController extends Controller
@@ -53,10 +56,10 @@ class CustomerController extends Controller
             'district_id' => 'nullable|integer|exists:districts,id',
             'location_id' => 'nullable|integer|exists:locations,id',
             'route_id' => 'nullable|integer|exists:routes,id',
-            'assigned_to' => 'nullable|integer|exists:users,id',
+            'assigned_to' => ['nullable', 'integer', new InCompany(User::class)],
         ]);
 
-        $validated['branch_id'] = $request->user()?->branch_id ?? 1;
+        $validated['branch_id'] = BranchAccess::defaultBranchId();
 
         $customer = Customer::create($validated);
 
@@ -77,7 +80,7 @@ class CustomerController extends Controller
             'district_id' => 'nullable|integer|exists:districts,id',
             'location_id' => 'nullable|integer|exists:locations,id',
             'route_id' => 'nullable|integer|exists:routes,id',
-            'assigned_to' => 'nullable|integer|exists:users,id',
+            'assigned_to' => ['nullable', 'integer', new InCompany(User::class)],
         ]);
 
         $customer->update($validated);

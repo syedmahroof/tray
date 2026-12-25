@@ -5,6 +5,8 @@ namespace App\Http\Requests;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Supplier;
+use App\Rules\InCompany;
 use App\Support\BranchAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,8 +33,8 @@ class SaveOrderRequest extends FormRequest
         $isPurchase = $this->orderType() === 'purchase';
 
         return [
-            'customer_id' => [Rule::excludeIf($isPurchase), 'required', Rule::exists('customers', 'id')],
-            'supplier_id' => [Rule::excludeIf(! $isPurchase), 'required', Rule::exists('suppliers', 'id')],
+            'customer_id' => [Rule::excludeIf($isPurchase), 'required', new InCompany(Customer::class)],
+            'supplier_id' => [Rule::excludeIf(! $isPurchase), 'required', new InCompany(Supplier::class)],
             'gstin' => ['nullable', 'string', 'max:20'],
             'supply_type' => ['required', Rule::in(Order::SUPPLY_TYPES)],
             'order_date' => ['required', 'date'],
@@ -46,7 +48,7 @@ class SaveOrderRequest extends FormRequest
                 Rule::in(BranchAccess::options()->modelKeys()),
             ],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['nullable', Rule::exists('products', 'id')],
+            'items.*.product_id' => ['nullable', new InCompany(Product::class)],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.unit' => [Rule::excludeIf(! $isPurchase), 'nullable', Rule::in(Product::UNITS)],
             'items.*.price_basis' => [Rule::excludeIf(! $isPurchase), 'nullable', Rule::in(['mrp', 'cost'])],
@@ -72,7 +74,7 @@ class SaveOrderRequest extends FormRequest
                 return;
             }
 
-            $branchId = $this->integer('branch_id') ?: $this->user()?->branch_id;
+            $branchId = $this->integer('branch_id') ?: BranchAccess::defaultBranchId();
 
             if ($branchId && ! Customer::query()->whereKey($customerId)->where('branch_id', $branchId)->exists()) {
                 $validator->errors()->add('customer_id', __('The selected customer is not available in this branch.'));

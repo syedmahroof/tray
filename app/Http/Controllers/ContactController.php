@@ -62,7 +62,7 @@ class ContactController extends Controller
                 ->paginate(15)
                 ->withQueryString(),
             'contactTypes' => ContactType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             ...RouteLocationFilter::options('contacts'),
             'branches' => BranchAccess::options(),
             'filters' => [
@@ -149,7 +149,7 @@ class ContactController extends Controller
             'contactTypes' => ContactType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'countries' => Country::query()->orderBy('name')->get(['id', 'name', 'code']),
             'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
         ]);
     }
@@ -210,7 +210,7 @@ class ContactController extends Controller
             'contactTypes' => ContactType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'countries' => Country::query()->orderBy('name')->get(['id', 'name', 'code']),
             'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
         ]);
     }

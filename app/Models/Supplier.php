@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasAdditionalContacts;
 use Database\Factories\SupplierFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A company the business buys from, shared by every branch.
+ * A company the business buys from, shared by its company's branches.
  *
  * @property int $id
  * @property string $name
@@ -23,9 +24,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_active
  * @property-read Collection<int, ContactPerson> $additionalContacts
  */
-#[Fillable(['name', 'contact_person', 'phone', 'email', 'gst_number', 'address', 'is_active'])]
+#[Fillable(['company_id', 'name', 'contact_person', 'phone', 'email', 'gst_number', 'address', 'is_active'])]
 class Supplier extends Model
 {
+    use BelongsToCompany;
     use HasAdditionalContacts;
 
     /** @use HasFactory<SupplierFactory> */

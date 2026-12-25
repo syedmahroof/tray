@@ -2,9 +2,16 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Builder;
+use App\Models\Contact;
+use App\Models\Customer;
+use App\Models\Enquiry;
+use App\Models\Product;
 use App\Models\ProductBranchPrice;
+use App\Models\Project;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
+use App\Rules\InCompany;
 use App\Support\BranchAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,11 +35,11 @@ class SaveQuotationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['required_without_all:contact_id,project_id,enquiry_id,builder_id', 'nullable', Rule::exists('customers', 'id')],
-            'contact_id' => ['nullable', Rule::exists('contacts', 'id')],
-            'project_id' => ['nullable', Rule::exists('projects', 'id')],
-            'enquiry_id' => ['nullable', Rule::exists('enquiries', 'id')],
-            'builder_id' => ['nullable', Rule::exists('builders', 'id')],
+            'customer_id' => ['required_without_all:contact_id,project_id,enquiry_id,builder_id', 'nullable', new InCompany(Customer::class)],
+            'contact_id' => ['nullable', new InCompany(Contact::class)],
+            'project_id' => ['nullable', new InCompany(Project::class)],
+            'enquiry_id' => ['nullable', new InCompany(Enquiry::class)],
+            'builder_id' => ['nullable', new InCompany(Builder::class)],
             'gstin' => ['nullable', 'string', 'max:20'],
             'supply_type' => ['required', Rule::in(Quotation::SUPPLY_TYPES)],
             'rate_tier' => ['nullable', Rule::in(array_keys(ProductBranchPrice::RATE_TIERS))],
@@ -49,10 +56,10 @@ class SaveQuotationRequest extends FormRequest
             'details' => ['nullable', 'string', 'max:2000'],
             'branch_id' => [
                 Rule::requiredIf(BranchAccess::canChooseBranch()), 'nullable',
-                Rule::exists('branches', 'id'),
+                Rule::in(BranchAccess::options()->modelKeys()),
             ],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['nullable', Rule::exists('products', 'id')],
+            'items.*.product_id' => ['nullable', new InCompany(Product::class)],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.hsn_code' => ['nullable', 'string', 'max:20'],
             'items.*.quantity' => ['required', 'numeric', 'min:0.01'],

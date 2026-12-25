@@ -26,11 +26,12 @@ class BranchAccess
             return true;
         }
 
-        return count($user->accessibleBranchIds()) > 1;
+        return self::options()->count() > 1;
     }
 
     /**
-     * Get the branches available for selection, scoped to what the user may access.
+     * Get the branches available for selection, scoped to what the user may access
+     * in the companies in view.
      *
      * @return Collection<int, Branch>
      */
@@ -45,5 +46,22 @@ class BranchAccess
         }
 
         return $query->get(['id', 'name', 'code']);
+    }
+
+    /**
+     * The branch a record is stamped with when none is chosen: the user's own,
+     * or the first they can use in the company in view when theirs is not in it.
+     */
+    public static function defaultBranchId(): ?int
+    {
+        $user = Auth::user();
+
+        if (! $user || $user->branch_id === null) {
+            return null;
+        }
+
+        $branchIds = self::options()->modelKeys();
+
+        return in_array($user->branch_id, $branchIds, true) ? $user->branch_id : ($branchIds[0] ?? null);
     }
 }

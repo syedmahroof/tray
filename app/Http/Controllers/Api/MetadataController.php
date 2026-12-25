@@ -27,7 +27,7 @@ class MetadataController extends Controller
             'districts' => District::orderBy('name')->get(['id', 'name', 'state_id']),
             'locations' => Location::where('is_active', true)->orderBy('name')->get(['id', 'name', 'district_id']),
             'routes' => Route::where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'users' => User::orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'branches' => Branch::orderBy('name')->get(['id', 'name']),
             'contact_types' => ContactType::orderBy('name')->get(['id', 'name']),
             'projects' => Project::orderBy('name')->get(['id', 'name']),

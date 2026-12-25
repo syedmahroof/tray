@@ -72,7 +72,7 @@ class ProjectController extends Controller
                 ? $this->productFilterQuery()->whereKey($productId)->first()
                 : null,
             'statuses' => Project::STATUSES,
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             ...RouteLocationFilter::options('projects'),
             'branches' => BranchAccess::options(),
             'filters' => [
@@ -235,7 +235,7 @@ class ProjectController extends Controller
             'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'statuses' => Project::STATUSES,
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'contacts' => Contact::query()->with('contactType')->orderBy('name')->get(['id', 'name', 'contact_type_id']),
         ]);
     }
@@ -288,7 +288,7 @@ class ProjectController extends Controller
             'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'statuses' => Project::STATUSES,
             'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'contacts' => Contact::query()->with('contactType')->orderBy('name')->get(['id', 'name', 'contact_type_id']),
         ]);
     }

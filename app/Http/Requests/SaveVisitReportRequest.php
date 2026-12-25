@@ -2,7 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Builder;
+use App\Models\Contact;
+use App\Models\Customer;
+use App\Models\Project;
 use App\Models\VisitReport;
+use App\Rules\InCompany;
 use App\Support\BranchAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -26,16 +31,16 @@ class SaveVisitReportRequest extends FormRequest
             'next_meeting_date' => ['nullable', 'date'],
             'next_call_date' => ['nullable', 'date'],
             'project_ids' => ['array'],
-            'project_ids.*' => [Rule::exists('projects', 'id')],
+            'project_ids.*' => [new InCompany(Project::class)],
             'customer_ids' => ['array'],
-            'customer_ids.*' => [Rule::exists('customers', 'id')],
+            'customer_ids.*' => [new InCompany(Customer::class)],
             'contact_ids' => ['array'],
-            'contact_ids.*' => [Rule::exists('contacts', 'id')],
+            'contact_ids.*' => [new InCompany(Contact::class)],
             'builder_ids' => ['array'],
-            'builder_ids.*' => [Rule::exists('builders', 'id')],
+            'builder_ids.*' => [new InCompany(Builder::class)],
             'branch_id' => [
                 Rule::requiredIf(BranchAccess::canChooseBranch()), 'nullable',
-                Rule::exists('branches', 'id'),
+                Rule::in(BranchAccess::options()->modelKeys()),
             ],
         ];
     }

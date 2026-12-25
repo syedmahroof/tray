@@ -8,6 +8,7 @@ use App\Http\Requests\SaveOrderRequest;
 use App\Http\Requests\SaveQuotationRequest;
 use App\Models;
 use App\Support\BranchAccess;
+use App\Support\CompanyContext;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request as HttpRequest;
@@ -52,8 +53,11 @@ class CreateDocument extends Tool
         $dateField = $isQuotation ? 'quotation_date' : 'order_date';
         $arguments = array_replace([
             'status' => 'draft', 'supply_type' => 'intra', $dateField => now()->toDateString(),
-            'branch_id' => $user->branch_id,
+            'branch_id' => BranchAccess::defaultBranchId(),
         ], $request->all());
+
+        // Everything on the document has to come from its branch's company.
+        CompanyContext::focus(Models\Branch::query()->whereKey($arguments['branch_id'])->value('company_id'));
 
         /** @var SaveQuotationRequest|SaveOrderRequest $form */
         $form = FormRequest::createFrom(HttpRequest::create('/'.$module, 'POST', $arguments), $isQuotation ? new SaveQuotationRequest : new SaveOrderRequest);

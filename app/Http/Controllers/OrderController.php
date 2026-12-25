@@ -235,7 +235,7 @@ class OrderController extends Controller
             ->with('brand:id,name')
             ->when($type === 'purchase', fn ($query) => $query->with([
                 'branchPrices' => fn ($prices) => $prices->select(['id', 'product_id', 'branch_id', 'mrp', 'cost'])
-                    ->whereIn('branch_id', BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [request()->user()?->branch_id]),
+                    ->whereIn('branch_id', BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [BranchAccess::defaultBranchId()]),
             ]))
             ->orderBy('name')
             ->select(['id', 'name', 'code', 'brand_id', 'image_path', 'unit', 'hsn_code', 'price', 'taxable_amount', 'tax_percentage']);
@@ -247,7 +247,7 @@ class OrderController extends Controller
     private function formData(string $type, ?Order $order = null): array
     {
         $branches = BranchAccess::canChooseBranch() ? BranchAccess::options() : null;
-        $defaultBranchId = request()->user()?->branch_id;
+        $defaultBranchId = BranchAccess::defaultBranchId();
 
         return [
             'customers' => $type === 'sale' ? Customer::query()->orderBy('name')->get(['id', 'name', 'gst_number']) : [],
