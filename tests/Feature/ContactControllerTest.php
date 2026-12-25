@@ -47,6 +47,7 @@ test('sales executives can create, update, and delete a contact within their own
 
     $this->actingAs($salesExecutive)
         ->patch(route('contacts.update', $contact), [
+            ...mandatoryPartyDetails(),
             'contact_type_id' => $contactType->id,
             'name' => 'Jane Customer',
         ])
@@ -226,12 +227,14 @@ test('a contact keeps additional contacts, replaced on update and removed with i
         ->assertInertia(fn ($page) => $page->has('contact.additional_contacts', 2));
 
     $this->put(route('contacts.update', $contact), [
+        ...mandatoryPartyDetails(),
         'contact_type_id' => $contactType->id, 'name' => 'Main Party',
         'additional_contacts' => [['name' => 'Meera', 'phone' => '9847000003']],
     ])->assertSessionHasNoErrors();
     expect($contact->additionalContacts()->pluck('name')->all())->toBe(['Meera']);
 
     $this->put(route('contacts.update', $contact), [
+        ...mandatoryPartyDetails(),
         'contact_type_id' => $contactType->id, 'name' => 'Main Party',
         'additional_contacts' => [['phone' => '9847000004']],
     ])->assertSessionHasErrors('additional_contacts.0.name');

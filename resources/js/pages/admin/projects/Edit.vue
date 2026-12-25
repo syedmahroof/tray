@@ -50,7 +50,6 @@ const props = defineProps<{
 const searchProductsUrl = (query: { search: string; page: number }) =>
     searchProducts.url({ query: { ...query, active: 1 } });
 
-
 defineOptions({
     layout: (props: { project: Project }) => ({
         breadcrumbs: [
@@ -227,7 +226,7 @@ const removeProjectContact = (key: number) => {
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="assignee_id">Assignee</Label>
+                            <Label for="assignee_id">Assignee *</Label>
                             <Combobox
                                 name="assignee_id"
                                 placeholder="Select an assignee..."
@@ -242,7 +241,7 @@ const removeProjectContact = (key: number) => {
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="status">Status</Label>
+                            <Label for="status">Status *</Label>
                             <Select
                                 name="status"
                                 :default-value="project.status"
@@ -266,11 +265,12 @@ const removeProjectContact = (key: number) => {
 
                         <div class="grid gap-2">
                             <Label for="expected_maturity"
-                                >Expected Maturity</Label
+                                >Expected Maturity *</Label
                             >
                             <Input
                                 id="expected_maturity"
                                 name="expected_maturity"
+                                required
                                 type="date"
                                 :default-value="
                                     project.expected_maturity ?? undefined
@@ -332,10 +332,11 @@ const removeProjectContact = (key: number) => {
                         class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
                     >
                         <div class="grid gap-2">
-                            <Label for="owner_name">Name</Label>
+                            <Label for="owner_name">Name *</Label>
                             <Input
                                 id="owner_name"
                                 name="owner_name"
+                                required
                                 placeholder="Owner Name"
                                 :default-value="project.owner_name ?? undefined"
                             />
@@ -343,10 +344,11 @@ const removeProjectContact = (key: number) => {
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="owner_phone">Phone</Label>
+                            <Label for="owner_phone">Phone *</Label>
                             <Input
                                 id="owner_phone"
                                 name="owner_phone"
+                                required
                                 placeholder="Owner Phone"
                                 :default-value="
                                     project.owner_phone ?? undefined
@@ -391,10 +393,11 @@ const removeProjectContact = (key: number) => {
                         class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
                     >
                         <div class="grid gap-2 md:col-span-1 lg:col-span-3">
-                            <Label for="address">Address</Label>
+                            <Label for="address">Address *</Label>
                             <Textarea
                                 id="address"
                                 name="address"
+                                required
                                 rows="3"
                                 class="min-h-20"
                                 placeholder="Building, street, area, landmark"
@@ -416,6 +419,8 @@ const removeProjectContact = (key: number) => {
 
                         <div class="col-span-full">
                             <LocationSelect
+                                :errors="errors"
+                                required
                                 :countries="countries"
                                 :routes="routes"
                                 :initial-country-id="project.country_id"
@@ -425,10 +430,6 @@ const removeProjectContact = (key: number) => {
                                 :initial-route-id="project.route_id"
                                 hide-country
                             />
-                            <div class="mt-1 flex flex-col gap-1">
-                                <InputError :message="errors.state_id" />
-                                <InputError :message="errors.district_id" />
-                            </div>
                         </div>
                     </CardContent>
                 </Card>

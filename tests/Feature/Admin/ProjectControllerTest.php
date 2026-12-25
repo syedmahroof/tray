@@ -74,6 +74,7 @@ test('managers can create, update, and delete a project within their own branch'
 
     $this->actingAs($manager)
         ->patch(route('projects.update', $project), [
+            ...mandatoryProjectDetails(),
             'builder_id' => $builder->id,
             'project_category_id' => $category->id,
             'name' => 'Skyline Residency',
@@ -135,6 +136,7 @@ test('project products can be synced on update', function () {
 
     $this->actingAs($manager)
         ->patch(route('projects.update', $project), [
+            ...mandatoryProjectDetails(),
             'builder_id' => $project->builder_id,
             'project_category_id' => $category->id,
             'name' => $project->name,
@@ -259,6 +261,7 @@ test('omitting project contacts on update clears existing ones', function () {
 
     $this->actingAs($manager)
         ->patch(route('projects.update', $project), [
+            ...mandatoryProjectDetails(),
             'builder_id' => $builder->id,
             'project_category_id' => $category->id,
             'name' => $project->name,

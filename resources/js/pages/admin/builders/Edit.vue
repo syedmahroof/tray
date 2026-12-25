@@ -62,7 +62,7 @@ const userOptions = computed(() =>
             <Card>
                 <CardContent class="space-y-6 pt-6">
                     <div class="grid gap-2">
-                        <Label for="name">Name</Label>
+                        <Label for="name">Name *</Label>
                         <Input
                             id="name"
                             name="name"
@@ -75,10 +75,11 @@ const userOptions = computed(() =>
 
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div class="grid gap-2">
-                            <Label for="contact_person">Contact person</Label>
+                            <Label for="contact_person">Contact person *</Label>
                             <Input
                                 id="contact_person"
                                 name="contact_person"
+                                required
                                 :default-value="
                                     builder.contact_person ?? undefined
                                 "
@@ -87,20 +88,22 @@ const userOptions = computed(() =>
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="phone">Phone</Label>
+                            <Label for="phone">Phone *</Label>
                             <Input
                                 id="phone"
                                 name="phone"
+                                required
                                 :default-value="builder.phone ?? undefined"
                             />
                             <InputError :message="errors.phone" />
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="email">Email</Label>
+                            <Label for="email">Email *</Label>
                             <Input
                                 id="email"
                                 name="email"
+                                required
                                 type="email"
                                 :default-value="builder.email ?? undefined"
                             />
@@ -118,10 +121,11 @@ const userOptions = computed(() =>
                         </div>
 
                         <div class="grid gap-2 sm:col-span-2 lg:col-span-3">
-                            <Label for="address">Address</Label>
+                            <Label for="address">Address *</Label>
                             <Textarea
                                 id="address"
                                 name="address"
+                                required
                                 rows="3"
                                 class="min-h-20"
                                 placeholder="Building, street, area, landmark"
@@ -138,6 +142,8 @@ const userOptions = computed(() =>
                     />
 
                     <LocationSelect
+                        :errors="errors"
+                        required
                         :countries="countries"
                         :routes="routes"
                         :initial-country-id="builder.country_id"
@@ -148,7 +154,7 @@ const userOptions = computed(() =>
                     />
 
                     <div class="grid gap-2">
-                        <Label for="assigned_to">Assigned to</Label>
+                        <Label for="assigned_to">Assigned to *</Label>
                         <Combobox
                             name="assigned_to"
                             placeholder="Select a user"
@@ -163,7 +169,7 @@ const userOptions = computed(() =>
                     </div>
 
                     <div v-if="branches.length > 0" class="grid gap-2">
-                        <Label for="branch_id">Branch</Label>
+                        <Label for="branch_id">Branch *</Label>
                         <Select
                             name="branch_id"
                             :default-value="String(builder.branch_id)"

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Http\Requests\Concerns\RequiresDetailsOnCreate;
 use App\Support\BranchAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -10,8 +9,6 @@ use Illuminate\Validation\Rule;
 
 class SaveBuilderRequest extends FormRequest
 {
-    use RequiresDetailsOnCreate;
-
     /**
      * Get the validation rules that apply to the request.
      *
@@ -21,20 +18,20 @@ class SaveBuilderRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'contact_person' => [$this->requiredOnCreate(), 'string', 'max:255'],
-            'phone' => [$this->requiredOnCreate(), 'string', 'max:30'],
-            'email' => [$this->requiredOnCreate(), 'email', 'max:255'],
+            'contact_person' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+            'email' => ['required', 'email', 'max:255'],
             'gst_number' => ['nullable', 'string', 'max:20'],
-            'address' => [$this->requiredOnCreate(), 'string', 'max:1000'],
+            'address' => ['required', 'string', 'max:1000'],
             'country_id' => ['nullable', Rule::exists('countries', 'id')],
-            'state_id' => [$this->requiredOnCreate(), Rule::exists('states', 'id')],
-            'district_id' => [$this->requiredOnCreate(), Rule::exists('districts', 'id')],
-            'location_id' => [$this->requiredOnCreate(), Rule::exists('locations', 'id')->when(
+            'state_id' => ['required', Rule::exists('states', 'id')],
+            'district_id' => ['required', Rule::exists('districts', 'id')],
+            'location_id' => ['required', Rule::exists('locations', 'id')->when(
                 $this->filled('district_id'),
                 fn ($rule) => $rule->where('district_id', $this->input('district_id')),
             )],
             'route_id' => ['nullable', Rule::exists('routes', 'id')],
-            'assigned_to' => [$this->requiredOnCreate(), Rule::exists('users', 'id')],
+            'assigned_to' => ['required', Rule::exists('users', 'id')],
             'branch_id' => [
                 Rule::requiredIf(BranchAccess::canChooseBranch()), 'nullable',
                 Rule::in(BranchAccess::canChooseBranch() ? BranchAccess::options()->modelKeys() : [$this->user()?->branch_id]),

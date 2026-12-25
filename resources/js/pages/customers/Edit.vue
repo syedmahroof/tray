@@ -60,7 +60,7 @@ const userOptions = computed(() =>
         >
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
-                    <Label for="name">Name</Label>
+                    <Label for="name">Name *</Label>
                     <Input
                         id="name"
                         name="name"
@@ -72,10 +72,11 @@ const userOptions = computed(() =>
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="phone">Phone</Label>
+                    <Label for="phone">Phone *</Label>
                     <Input
                         id="phone"
                         name="phone"
+                        required
                         :default-value="customer.phone ?? undefined"
                     />
                     <InputError :message="errors.phone" />
@@ -133,10 +134,11 @@ const userOptions = computed(() =>
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="address">Address</Label>
+                    <Label for="address">Address *</Label>
                     <Input
                         id="address"
                         name="address"
+                        required
                         :default-value="customer.address ?? undefined"
                     />
                     <InputError :message="errors.address" />
@@ -150,6 +152,8 @@ const userOptions = computed(() =>
             />
 
             <LocationSelect
+                :errors="errors"
+                required
                 :countries="countries"
                 :routes="routes"
                 :initial-country-id="customer.country_id"
@@ -160,7 +164,7 @@ const userOptions = computed(() =>
             />
 
             <div class="grid gap-2">
-                <Label for="assigned_to">Assigned to</Label>
+                <Label for="assigned_to">Assigned to *</Label>
                 <Combobox
                     name="assigned_to"
                     placeholder="Select a user"
@@ -175,7 +179,7 @@ const userOptions = computed(() =>
             </div>
 
             <div v-if="branches.length > 0" class="grid gap-2">
-                <Label for="branch_id">Branch</Label>
+                <Label for="branch_id">Branch *</Label>
                 <Select
                     name="branch_id"
                     :default-value="String(customer.branch_id)"

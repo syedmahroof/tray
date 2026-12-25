@@ -46,17 +46,21 @@ test('a record is created once every mandatory detail is given', function (strin
     expect($model::query()->where('name', 'Acme')->exists())->toBeTrue();
 })->with('parties');
 
-test('older records without the mandatory details can still be edited', function (string $resource, string $model) {
-    $record = $model::factory()->create(['branch_id' => $this->branch->id]);
+test('the edit form requires the same details, so older records are completed when edited', function (string $resource, string $model, array $extra) {
+    $record = $model::factory()->create(['branch_id' => $this->branch->id, 'name' => 'Original']);
+    $changes = [
+        'name' => 'Renamed',
+        'branch_id' => $this->branch->id,
+        'contact_type_id' => ContactType::factory()->create()->id,
+    ];
 
     $this->actingAs($this->admin)
-        ->put(route("{$resource}.update", $record), [
-            'name' => 'Renamed',
-            'branch_id' => $this->branch->id,
-            'contact_type_id' => ContactType::factory()->create()->id,
-        ])
-        ->assertSessionHasNoErrors();
+        ->put(route("{$resource}.update", $record), $changes)
+        ->assertInvalid(['phone', 'address', 'state_id', 'district_id', 'location_id', 'assigned_to', ...$extra]);
+    expect($record->refresh()->name)->toBe('Original');
 
+    $this->put(route("{$resource}.update", $record), [...mandatoryPartyDetails(), ...$changes])
+        ->assertSessionHasNoErrors();
     expect($record->refresh()->name)->toBe('Renamed');
 })->with('parties');
 
@@ -90,17 +94,20 @@ test('the project create form requires every mandatory detail', function () {
     expect(Project::query()->count())->toBe(0);
 });
 
-test('older projects without the mandatory details can still be edited', function () {
-    $details = [
+test('the project edit form requires the same details', function () {
+    $project = Project::factory()->create(['branch_id' => $this->branch->id]);
+    $changes = [
         'name' => 'Skyline',
         'status' => 'planning',
         'branch_id' => $this->branch->id,
         'project_category_id' => ProjectCategory::factory()->create()->id,
     ];
-    $project = Project::factory()->create(['branch_id' => $this->branch->id]);
 
     $this->actingAs($this->admin)
-        ->put(route('projects.update', $project), $details)
+        ->put(route('projects.update', $project), $changes)
+        ->assertInvalid(['assignee_id', 'expected_maturity', 'owner_name', 'owner_phone', 'address', 'state_id', 'district_id', 'location_id']);
+
+    $this->put(route('projects.update', $project), [...mandatoryProjectDetails(), ...$changes])
         ->assertSessionHasNoErrors();
     expect($project->refresh()->name)->toBe('Skyline');
 });

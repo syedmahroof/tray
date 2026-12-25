@@ -163,6 +163,7 @@ test('a builder can be assigned to a user on create and update', function () {
 
     $this->actingAs($manager)
         ->put(route('builders.update', $builder), [
+            ...mandatoryPartyDetails(),
             'name' => 'Assigned Builds',
             'assigned_to' => $newAssignee->id,
         ])
@@ -235,6 +236,7 @@ test('a builder keeps a multi-line address and any number of additional contacts
 
     $this->actingAs($manager)
         ->put(route('builders.update', $builder), [
+            ...mandatoryPartyDetails(),
             'name' => 'Acme Developers',
             'is_active' => true,
             'builder_contacts' => [

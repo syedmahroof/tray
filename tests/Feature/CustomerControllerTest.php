@@ -38,6 +38,7 @@ test('sales executives can create, update, and delete a customer within their ow
 
     $this->actingAs($salesExecutive)
         ->patch(route('customers.update', $customer), [
+            ...mandatoryPartyDetails(),
             'name' => 'Jane Updated',
         ])
         ->assertRedirect(route('customers.show', $customer));
@@ -65,13 +66,13 @@ test('a customer keeps a default price type, which can be cleared', function () 
 
     // "No default" is submitted as "none" because a select cannot be empty.
     $this->actingAs($salesExecutive)
-        ->patch(route('customers.update', $customer), ['name' => 'Project Buyer', 'rate_tier' => 'none'])
+        ->patch(route('customers.update', $customer), [...mandatoryPartyDetails(), 'name' => 'Project Buyer', 'rate_tier' => 'none'])
         ->assertRedirect(route('customers.show', $customer));
 
     expect($customer->refresh()->rate_tier)->toBeNull();
 
     $this->actingAs($salesExecutive)
-        ->patch(route('customers.update', $customer), ['name' => 'Project Buyer', 'rate_tier' => 'XX'])
+        ->patch(route('customers.update', $customer), [...mandatoryPartyDetails(), 'name' => 'Project Buyer', 'rate_tier' => 'XX'])
         ->assertSessionHasErrors('rate_tier');
 });
 
@@ -207,12 +208,14 @@ test('a customer keeps additional contacts, replaced on update and removed with 
         ->assertInertia(fn ($page) => $page->has('customer.additional_contacts', 2));
 
     $this->put(route('customers.update', $customer), [
+        ...mandatoryPartyDetails(),
         'name' => 'Main Party',
         'additional_contacts' => [['name' => 'Meera', 'phone' => '9847000003']],
     ])->assertSessionHasNoErrors();
     expect($customer->additionalContacts()->pluck('name')->all())->toBe(['Meera']);
 
     $this->put(route('customers.update', $customer), [
+        ...mandatoryPartyDetails(),
         'name' => 'Main Party',
         'additional_contacts' => [['phone' => '9847000004']],
     ])->assertSessionHasErrors('additional_contacts.0.name');

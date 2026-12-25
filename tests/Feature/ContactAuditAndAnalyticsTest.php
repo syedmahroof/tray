@@ -42,6 +42,7 @@ test('contact creation and update creates audit log entries', function () {
     // 2. Update Contact (change phone and name)
     $this->actingAs($user)
         ->patch(route('contacts.update', $contact), [
+            ...mandatoryPartyDetails(),
             'contact_type_id' => $contactType->id,
             'name' => 'John Updated',
             'phone' => '0987654321',
@@ -61,6 +62,7 @@ test('contact creation and update creates audit log entries', function () {
     $anotherUser = User::factory()->create(['branch_id' => $branch->id]);
     $this->actingAs($user)
         ->patch(route('contacts.update', $contact), [
+            ...mandatoryPartyDetails(),
             'contact_type_id' => $contactType->id,
             'name' => 'John Updated',
             'phone' => '0987654321',
