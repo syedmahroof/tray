@@ -7,8 +7,9 @@ import { create, index } from '@/routes/quotations';
 import type {
     Branch,
     NamedOption,
-    QuotationProductOption,
+    RecordFormOptions,
     QuotationLineRateTier,
+    QuotationProductOption,
     RateTier,
 } from '@/types';
 
@@ -24,8 +25,6 @@ defineProps<{
     projects: NamedOption[];
     enquiries: NamedOption[];
     builders: NamedOption[];
-    contactTypes: NamedOption[];
-    projectCategories: NamedOption[];
     products: QuotationProductOption[];
     statuses: string[];
     rateTiers: Record<RateTier, string>;
@@ -33,6 +32,7 @@ defineProps<{
     gstSlabs: Record<string, number>;
     units: string[];
     branches: Branch[];
+    recordFormOptions: RecordFormOptions | null;
     defaultBranchId: number | null;
     branchDefaults: Record<string, { details: string; terms: string }>;
     defaults: {
@@ -79,8 +79,6 @@ defineOptions({
             :projects="projects"
             :enquiries="enquiries"
             :builders="builders"
-            :contact-types="contactTypes"
-            :project-categories="projectCategories"
             :products="products"
             :statuses="statuses"
             :rate-tiers="rateTiers"
@@ -88,6 +86,7 @@ defineOptions({
             :gst-slabs="gstSlabs"
             :units="units"
             :branches="branches"
+            :record-form-options="recordFormOptions"
             :default-branch-id="defaultBranchId"
             :branch-defaults="branchDefaults"
             :defaults="defaults"

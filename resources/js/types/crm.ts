@@ -579,3 +579,16 @@ export type QuotationVersion = Pick<
     Quotation,
     'id' | 'number' | 'version' | 'status' | 'total' | 'created_at'
 >;
+
+/** What the create forms of the CRM records let the user choose from. */
+export type RecordFormOptions = {
+    countries: Country[];
+    routes: Route[];
+    users: NamedOption[];
+    branches: NamedOption[];
+    contactTypes: NamedOption[];
+    projectCategories: NamedOption[];
+    builders: NamedOption[];
+    contacts: (NamedOption & { contact_type: NamedOption })[];
+    statuses: string[];
+};

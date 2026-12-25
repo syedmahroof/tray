@@ -60,15 +60,23 @@ test('older records without the mandatory details can still be edited', function
     expect($record->refresh()->name)->toBe('Renamed');
 })->with('parties');
 
-test('the quick-add dialogs do not require the mandatory details', function (string $url) {
+test('the quick-add pop-ups require the same details as the full form', function (string $url, array $required) {
     $this->actingAs($this->admin)
         ->postJson(route($url), [
             'name' => 'Walk-in',
+            'status' => 'planning',
             'branch_id' => $this->branch->id,
             'contact_type_id' => ContactType::factory()->create()->id,
+            'project_category_id' => ProjectCategory::factory()->create()->id,
         ])
-        ->assertCreated();
-})->with(['customers.quick-store', 'contacts.store', 'builders.store']);
+        ->assertUnprocessable()
+        ->assertOnlyJsonValidationErrors(['address', 'state_id', 'district_id', 'location_id', ...$required]);
+})->with([
+    'customer' => ['customers.quick-store', ['phone', 'assigned_to']],
+    'contact' => ['contacts.store', ['phone', 'assigned_to']],
+    'builder' => ['builders.store', ['contact_person', 'phone', 'email', 'assigned_to']],
+    'project' => ['projects.store', ['owner_name', 'owner_phone', 'expected_maturity', 'assignee_id']],
+]);
 
 test('the project create form requires every mandatory detail', function () {
     $this->actingAs($this->admin)
@@ -82,7 +90,7 @@ test('the project create form requires every mandatory detail', function () {
     expect(Project::query()->count())->toBe(0);
 });
 
-test('older projects and quick-added projects do not need the mandatory details', function () {
+test('older projects without the mandatory details can still be edited', function () {
     $details = [
         'name' => 'Skyline',
         'status' => 'planning',
@@ -95,6 +103,4 @@ test('older projects and quick-added projects do not need the mandatory details'
         ->put(route('projects.update', $project), $details)
         ->assertSessionHasNoErrors();
     expect($project->refresh()->name)->toBe('Skyline');
-
-    $this->postJson(route('projects.store'), $details)->assertCreated();
 });

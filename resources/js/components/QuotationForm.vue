@@ -5,13 +5,11 @@ import { computed, reactive, ref, watch } from 'vue';
 import Combobox from '@/components/Combobox.vue';
 import InputError from '@/components/InputError.vue';
 import ProductCombobox from '@/components/ProductCombobox.vue';
-import QuickCustomerDialog from '@/components/QuickCustomerDialog.vue';
-import type { QuickCustomer } from '@/components/QuickCustomerDialog.vue';
-import QuickQuotationRecordDialog from '@/components/QuickQuotationRecordDialog.vue';
+import QuickRecordDialog from '@/components/QuickRecordDialog.vue';
 import type {
     QuickRecord,
     QuickRecordKind,
-} from '@/components/QuickQuotationRecordDialog.vue';
+} from '@/components/QuickRecordDialog.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -38,6 +36,7 @@ import { index, show, store, update } from '@/routes/quotations';
 import type {
     Branch,
     NamedOption,
+    RecordFormOptions,
     QuotationDetail,
     QuotationLineRateTier,
     QuotationProductOption,
@@ -74,8 +73,6 @@ const props = defineProps<{
     })[];
     enquiries: NamedOption[];
     builders: (NamedOption & { gst_number?: string | null })[];
-    contactTypes: NamedOption[];
-    projectCategories: NamedOption[];
     products: QuotationProductOption[];
     statuses: string[];
     rateTiers: Record<RateTier, string>;
@@ -83,6 +80,8 @@ const props = defineProps<{
     gstSlabs: Record<string, number>;
     units: string[];
     branches: Branch[];
+    /** What the quick-add pop-ups offer; null when the user may add nothing. */
+    recordFormOptions: RecordFormOptions | null;
     defaultBranchId?: number | null;
     /** What the details box and the terms start as, per branch id. */
     branchDefaults?: Record<string, { details: string; terms: string }>;
@@ -210,12 +209,17 @@ const form = useForm({
             : [emptyItem((props.quotation?.rate_tier ?? 'SR') as RateTier)],
 });
 
-/** Customers created on the spot from this form, e.g. one-time parties. */
-const addedCustomers = ref<QuickCustomer[]>([]);
+/** Records created on the spot from this form, e.g. one-time parties. */
+const addedRecords = reactive<Record<QuickRecordKind, QuickRecord[]>>({
+    customer: [],
+    contact: [],
+    project: [],
+    builder: [],
+});
 
 const allCustomers = computed(() => [
     ...props.customers,
-    ...addedCustomers.value.map((customer) => ({
+    ...addedRecords.customer.map((customer) => ({
         ...customer,
         rate_tier: customer.rate_tier as RateTier | null,
     })),
@@ -225,36 +229,9 @@ const customerOptions = computed(() =>
     allCustomers.value.map((c) => ({ value: String(c.id), label: c.name })),
 );
 
-const canCreateCustomer = computed(() =>
-    usePage().props.auth.permissions.includes('customers.create'),
-);
-const isCreatingCustomer = ref(false);
-const newCustomerName = ref('');
-
-const startCustomerCreate = (term: string) => {
-    newCustomerName.value = term;
-    isCreatingCustomer.value = true;
-};
-
-/** Select the party just created. */
-const onCustomerCreated = (customer: QuickCustomer) => {
-    addedCustomers.value.push(customer);
-    // Its GSTIN follows through the suggestion watcher below.
-    form.customer_id = String(customer.id);
-
-    // A branch picked for the party is the natural one for its quotation too.
-    if (!form.branch_id && customer.branch_id && props.branches.length > 0) {
-        form.branch_id = String(customer.branch_id);
-    }
-};
 const quickRecordKind = ref<QuickRecordKind>('contact');
 const quickRecordName = ref('');
 const isCreatingRecord = ref(false);
-const addedRecords = reactive<Record<QuickRecordKind, QuickRecord[]>>({
-    contact: [],
-    project: [],
-    builder: [],
-});
 const allContacts = computed(() => [
     ...props.contacts,
     ...addedRecords.contact,
@@ -273,10 +250,12 @@ const startRecordCreate = (kind: QuickRecordKind, name: string) => {
     quickRecordName.value = name;
     isCreatingRecord.value = true;
 };
+/** Select the record just created; its GSTIN and address follow through the watchers below. */
 const onRecordCreated = (kind: QuickRecordKind, record: QuickRecord) => {
     addedRecords[kind].push(record);
     form[`${kind}_id`] = String(record.id);
 
+    // A branch picked for the record is the natural one for its quotation too.
     if (!form.branch_id && record.branch_id && props.branches.length > 0) {
         form.branch_id = String(record.branch_id);
     }
@@ -770,11 +749,13 @@ const submit = () => {
                                     placeholder="Select a customer (optional)"
                                     :options="customerOptions"
                                     :create-label="
-                                        canCreateCustomer
+                                        permissions.includes('customers.create')
                                             ? 'Add a new customer'
                                             : undefined
                                     "
-                                    @create="startCustomerCreate"
+                                    @create="
+                                        startRecordCreate('customer', $event)
+                                    "
                                 />
                                 <InputError
                                     :message="form.errors.customer_id"
@@ -1534,22 +1515,14 @@ const submit = () => {
                 </Button>
             </div>
 
-            <QuickQuotationRecordDialog
+            <QuickRecordDialog
+                v-if="recordFormOptions"
                 v-model:open="isCreatingRecord"
                 :kind="quickRecordKind"
                 :initial-name="quickRecordName"
                 :branch-id="form.branch_id"
-                :branches="branches"
-                :contact-types="contactTypes"
-                :project-categories="projectCategories"
+                :options="recordFormOptions"
                 @created="onRecordCreated"
-            />
-            <QuickCustomerDialog
-                v-model:open="isCreatingCustomer"
-                :initial-name="newCustomerName"
-                :branch-id="form.branch_id"
-                :branches="branches"
-                @created="onCustomerCreated"
             />
         </div>
     </form>

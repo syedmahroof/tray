@@ -973,14 +973,14 @@ test('quotation pickers can save records and receive the created option as JSON'
     $category = ProjectCategory::factory()->create();
 
     $this->actingAs($admin)->get(route('quotations.create'))->assertInertia(fn ($page) => $page
-        ->has('contactTypes')->has('projectCategories'));
+        ->has('recordFormOptions.contactTypes')->has('recordFormOptions.projectCategories'));
 
     $person = ['name' => 'Site Coordinator', 'role' => 'Coordinator', 'phone' => '5551234', 'email' => 'site@example.com'];
 
     foreach ([
-        ['contacts', ['contact_type_id' => $contactType->id, 'additional_contacts' => [$person]]],
-        ['projects', ['project_category_id' => $category->id, 'status' => 'planning', 'project_contacts' => [$person], 'owner_name' => 'Project Owner']],
-        ['builders', ['is_active' => true, 'builder_contacts' => [$person]]],
+        ['contacts', [...mandatoryPartyDetails(), 'contact_type_id' => $contactType->id, 'additional_contacts' => [$person]]],
+        ['projects', [...mandatoryProjectDetails(), 'project_category_id' => $category->id, 'status' => 'planning', 'project_contacts' => [$person], 'owner_name' => 'Project Owner']],
+        ['builders', [...mandatoryPartyDetails(), 'is_active' => true, 'builder_contacts' => [$person]]],
     ] as [$resource, $fields]) {
         $this->postJson(route($resource.'.store'), ['branch_id' => $branch->id])
             ->assertUnprocessable()->assertJsonValidationErrors('name');

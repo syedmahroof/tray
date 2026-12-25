@@ -329,7 +329,7 @@ const submitCreate = () => {
             class="grid gap-4 sm:grid-cols-2"
             :class="hideCountry ? 'lg:grid-cols-4' : 'lg:grid-cols-3'"
         >
-            <div v-if="!hideCountry" class="grid gap-2">
+            <div v-if="!hideCountry" class="grid content-start gap-2">
                 <Label for="country_id">Country</Label>
                 <Combobox
                     v-model="countryId"
@@ -338,7 +338,7 @@ const submitCreate = () => {
                     :options="countryOptions"
                 />
             </div>
-            <div class="grid gap-2">
+            <div class="grid content-start gap-2">
                 <Label for="state_id">State{{ required ? ' *' : '' }}</Label>
                 <Combobox
                     v-model="stateId"
@@ -351,7 +351,7 @@ const submitCreate = () => {
                 />
                 <InputError :message="errors.state_id" />
             </div>
-            <div class="grid gap-2">
+            <div class="grid content-start gap-2">
                 <Label for="district_id"
                     >District{{ required ? ' *' : '' }}</Label
                 >
@@ -366,7 +366,7 @@ const submitCreate = () => {
                 />
                 <InputError :message="errors.district_id" />
             </div>
-            <div class="grid gap-2">
+            <div class="grid content-start gap-2">
                 <Label for="location_id"
                     >Location{{ required ? ' *' : '' }}</Label
                 >
@@ -382,7 +382,7 @@ const submitCreate = () => {
                 />
                 <InputError :message="errors.location_id" />
             </div>
-            <div class="grid gap-2">
+            <div class="grid content-start gap-2">
                 <Label for="route_id">Route</Label>
                 <Combobox
                     v-model="routeId"

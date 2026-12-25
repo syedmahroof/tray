@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Builder;
 use App\Models\Contact;
 use App\Models\ContactType;
+use App\Models\Country;
 use App\Models\Customer;
 use App\Models\Enquiry;
 use App\Models\Product;
@@ -18,6 +19,7 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
+use App\Models\Route;
 use App\Models\Scopes\BranchScope;
 use App\Models\Scopes\BrandScope;
 use App\Models\User;
@@ -434,6 +436,31 @@ class QuotationController extends Controller
     }
 
     /**
+     * What the pop-ups that add a customer, contact, project or builder from
+     * the quotation offer: the same choices as those records' create pages.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function recordFormOptions(): ?array
+    {
+        if (! request()->user()->canAny(['customers.create', 'contacts.create', 'projects.create', 'builders.create'])) {
+            return null;
+        }
+
+        return [
+            'countries' => Country::query()->orderBy('name')->get(['id', 'name', 'code']),
+            'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'branches' => BranchAccess::canChooseBranch() ? BranchAccess::options() : [],
+            'contactTypes' => ContactType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'projectCategories' => ProjectCategory::query()->orderBy('name')->get(['id', 'name']),
+            'builders' => Builder::query()->orderBy('name')->get(['id', 'name']),
+            'contacts' => Contact::query()->with('contactType:id,name')->orderBy('name')->get(['id', 'name', 'contact_type_id']),
+            'statuses' => Project::STATUSES,
+        ];
+    }
+
+    /**
      * Shared lookup data for the create/edit forms.
      *
      * @param  iterable<int, int|null>  $keepProductIds  Inactive products the quotation already uses.
@@ -454,8 +481,7 @@ class QuotationController extends Controller
                     'id' => $enquiry->id,
                     'name' => "#{$enquiry->id} — ".($enquiry->contact?->name ?? __('Enquiry')),
                 ]),
-            'contactTypes' => request()->user()->can('contacts.create') ? ContactType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']) : [],
-            'projectCategories' => request()->user()->can('projects.create') ? ProjectCategory::query()->orderBy('name')->get(['id', 'name']) : [],
+            'recordFormOptions' => $this->recordFormOptions(),
             'builders' => Builder::withoutGlobalScope(BranchScope::class)->orderBy('name')->get(['id', 'name', 'gst_number']),
             'products' => $this->productOptions($keepProductIds),
             'statuses' => Quotation::STATUSES,

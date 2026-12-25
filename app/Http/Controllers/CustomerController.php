@@ -93,13 +93,8 @@ class CustomerController extends Controller
      */
     public function quickStore(SaveCustomerRequest $request): JsonResponse
     {
-        $user = $request->user();
-
-        $customer = DB::transaction(function () use ($request, $user): Customer {
-            $customer = Customer::create([
-                'assigned_to' => $user->hasAnyRole(['Super Admin', 'Admin']) ? null : $user->id,
-                ...array_filter($request->safe()->except('additional_contacts'), fn ($value) => $value !== null),
-            ]);
+        $customer = DB::transaction(function () use ($request): Customer {
+            $customer = Customer::create($request->safe()->except('additional_contacts'));
             $customer->replaceAdditionalContacts($request->additionalContacts());
 
             return $customer;

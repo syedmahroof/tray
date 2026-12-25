@@ -142,10 +142,11 @@ test('a one-time party can be added on the spot from the quotation form', functi
 
     $this->actingAs($salesExecutive)
         ->postJson(route('customers.quick-store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Walk-in Party',
             'phone' => '9876543210',
             'gst_number' => '32ABCDE1234F1Z5',
-            'address' => '',
+            'assigned_to' => $salesExecutive->id,
         ])
         ->assertCreated()
         ->assertJsonPath('name', 'Walk-in Party')
@@ -155,6 +156,19 @@ test('a one-time party can be added on the spot from the quotation form', functi
         ->branch_id->toBe($branch->id)
         ->assigned_to->toBe($salesExecutive->id)
         ->phone->toBe('9876543210');
+});
+
+test('an on-the-spot customer needs the same details as the full form', function () {
+    $salesExecutive = User::factory()->create(['branch_id' => Branch::factory()]);
+    $salesExecutive->assignRole('Sales Executive');
+
+    $this->actingAs($salesExecutive)
+        ->postJson(route('customers.quick-store'), ['name' => 'Walk-in Party'])
+        ->assertUnprocessable()
+        ->assertOnlyJsonValidationErrors(['phone', 'address', 'state_id', 'district_id', 'location_id', 'assigned_to']);
+
+    $this->get(route('quotations.create'))
+        ->assertInertia(fn ($page) => $page->has('recordFormOptions.users')->has('recordFormOptions.countries'));
 });
 
 test('an admin must pick the branch for an on-the-spot customer', function () {
