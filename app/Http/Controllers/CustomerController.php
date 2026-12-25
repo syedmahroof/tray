@@ -27,10 +27,11 @@ class CustomerController extends Controller
     {
         $search = trim((string) $request->input('search', ''));
         $assignedTo = $request->input('assigned_to');
+        $createdBy = $request->input('created_by');
 
         return Inertia::render('customers/Index', [
             'customers' => Customer::query()
-                ->with(['assignee'])
+                ->with(['assignee', 'creator:id,name'])
                 ->pipe(fn ($query) => BranchFilter::apply($query, $request))
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
@@ -40,6 +41,7 @@ class CustomerController extends Controller
                     });
                 })
                 ->when($assignedTo, fn ($query) => $query->where('assigned_to', $assignedTo))
+                ->when($createdBy, fn ($query) => $query->where('created_by', $createdBy))
                 ->pipe(fn ($query) => RouteLocationFilter::apply($query, $request))
                 ->orderBy('name')
                 ->paginate(15)
@@ -52,6 +54,7 @@ class CustomerController extends Controller
                 'search' => $search,
                 'branch_id' => $request->input('branch_id'),
                 'assigned_to' => $assignedTo,
+                'created_by' => $createdBy,
                 ...RouteLocationFilter::filters($request),
             ],
         ]);
@@ -76,7 +79,10 @@ class CustomerController extends Controller
     public function store(SaveCustomerRequest $request): RedirectResponse
     {
         $customer = DB::transaction(function () use ($request): Customer {
-            $customer = Customer::create($request->safe()->except('additional_contacts'));
+            $customer = Customer::create([
+                ...$request->safe()->except('additional_contacts'),
+                'created_by' => $request->user()->id,
+            ]);
             $customer->replaceAdditionalContacts($request->additionalContacts());
 
             return $customer;
@@ -94,7 +100,10 @@ class CustomerController extends Controller
     public function quickStore(SaveCustomerRequest $request): JsonResponse
     {
         $customer = DB::transaction(function () use ($request): Customer {
-            $customer = Customer::create($request->safe()->except('additional_contacts'));
+            $customer = Customer::create([
+                ...$request->safe()->except('additional_contacts'),
+                'created_by' => $request->user()->id,
+            ]);
             $customer->replaceAdditionalContacts($request->additionalContacts());
 
             return $customer;
@@ -108,7 +117,7 @@ class CustomerController extends Controller
      */
     public function show(Request $request, Customer $customer): Response
     {
-        $customer->load(['country', 'state', 'district', 'location', 'route', 'assignee', 'branch', 'additionalContacts']);
+        $customer->load(['country', 'state', 'district', 'location', 'route', 'assignee', 'creator:id,name', 'branch', 'additionalContacts']);
 
         return Inertia::render('customers/Show', [
             'customer' => $customer,

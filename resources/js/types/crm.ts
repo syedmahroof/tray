@@ -86,6 +86,7 @@ export type Customer = {
     location_id: number | null;
     route_id: number | null;
     assigned_to: number | null;
+    created_by: number | null;
     /** The rate tier this customer's quotations are priced at by default. */
     rate_tier: RateTier | null;
     additional_contacts?: ContactPerson[];
@@ -93,6 +94,7 @@ export type Customer = {
 
 export type CustomerListItem = Customer & {
     assignee: NamedOption | null;
+    creator: NamedOption | null;
 };
 
 export type CustomerDetail = Customer & {
@@ -102,6 +104,7 @@ export type CustomerDetail = Customer & {
     location: Location | null;
     route: Route | null;
     assignee: NamedOption | null;
+    creator: NamedOption | null;
     branch: NamedOption;
     additional_contacts: ContactPerson[];
 };
@@ -181,6 +184,26 @@ export type VisitReport = {
     route_id: number | null;
     created_at: string;
 };
+
+/** A meeting or call planned in a visit report, for the dashboard. */
+export type FollowUp = {
+    id: number;
+    due_on: string;
+    actions: ('meet' | 'call')[];
+    parties: {
+        type: 'contact' | 'customer' | 'builder' | 'project';
+        id: number;
+        name: string;
+        phone: string | null;
+    }[];
+    objective: string;
+    report: string | null;
+    visit_type: VisitType;
+    visit_date: string;
+    location: string | null;
+};
+
+export type FollowUpList = { items: FollowUp[]; total: number };
 
 export type VisitReportListItem = VisitReport & {
     user: ActivityAuthor;

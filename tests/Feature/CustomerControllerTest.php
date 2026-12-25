@@ -223,3 +223,29 @@ test('a customer keeps additional contacts, replaced on update and removed with 
     $this->delete(route('customers.destroy', $customer))->assertRedirect();
     $this->assertDatabaseEmpty('contact_people');
 });
+
+test('a customer records and shows who created it, and the list can be filtered by them', function () {
+    $branch = Branch::factory()->create();
+    [$anju, $binu] = User::factory()->count(2)->create(['branch_id' => $branch->id])->each->assignRole('Sales Executive')->all();
+
+    // "created_by" sent by the browser is ignored: it is always the signed-in user.
+    $this->actingAs($anju)
+        ->post(route('customers.store'), [...mandatoryPartyDetails(), 'name' => 'From Form', 'created_by' => $binu->id])
+        ->assertSessionHasNoErrors();
+    $this->actingAs($binu)
+        ->postJson(route('customers.quick-store'), [...mandatoryPartyDetails(), 'name' => 'From Popup'])
+        ->assertCreated();
+    Customer::factory()->create(['branch_id' => $branch->id, 'name' => 'Old Customer']);
+
+    $creators = fn (array $query = []) => collect($this->get(route('customers.index', $query))->inertiaProps('customers.data'))
+        ->mapWithKeys(fn ($customer) => [$customer['name'] => $customer['creator']['name'] ?? null])->all();
+
+    expect($creators())->toBe(['From Form' => $anju->name, 'From Popup' => $binu->name, 'Old Customer' => null])
+        ->and($creators(['created_by' => $anju->id]))->toBe(['From Form' => $anju->name]);
+
+    // Someone else editing it does not change who created it.
+    $customer = Customer::query()->where('name', 'From Form')->sole();
+    $this->patch(route('customers.update', $customer), [...mandatoryPartyDetails(), 'name' => 'From Form'])->assertSessionHasNoErrors();
+    $this->get(route('customers.show', $customer))
+        ->assertInertia(fn ($page) => $page->where('customer.creator.name', $anju->name));
+});

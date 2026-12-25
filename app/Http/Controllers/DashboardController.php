@@ -11,7 +11,7 @@ use App\Models\Enquiry;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\VisitReport;
+use App\Support\FollowUps;
 use App\Support\ReminderNotifications;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder as Query;
@@ -42,9 +42,9 @@ class DashboardController extends Controller
             'enquiriesByStatus' => $user->can('enquiries.view') ? $this->enquiriesByStatus($filters) : null,
             'enquiriesByMonth' => $user->can('enquiries.view') ? $this->enquiriesByMonth($filters) : null,
             'contactsByType' => $user->can('contacts.view') ? $this->contactsByType($filters) : null,
-            'todayFollowups' => $this->todayFollowups($user),
-            'upcomingFollowups' => $this->upcomingFollowups($user),
-            'reminders' => $this->reminders($user),
+            'todayFollowups' => FollowUps::today($user),
+            'upcomingFollowups' => FollowUps::upcoming($user),
+            'reminders' => ReminderNotifications::forUser($user),
         ]);
     }
 
@@ -132,47 +132,5 @@ class DashboardController extends Controller
             ->when($filters['user_id'] ?? null, fn ($query, $id) => $query->where($userColumn, $id))
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->where('created_at', '>=', $date.' 00:00:00'))
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->where('created_at', '<', Carbon::parse($date)->addDay()->startOfDay()));
-    }
-
-    private function todayFollowups(User $user)
-    {
-        return VisitReport::query()
-            ->with(['projects', 'customers', 'contacts'])
-            ->where('user_id', $user->id)
-            ->where(function ($q) {
-                $q->whereDate('next_meeting_date', now()->toDateString())
-                    ->orWhereDate('next_call_date', now()->toDateString());
-            })
-            ->orderBy('next_meeting_date')
-            ->get();
-    }
-
-    private function upcomingFollowups(User $user)
-    {
-        return VisitReport::query()
-            ->with(['projects', 'customers', 'contacts'])
-            ->where('user_id', $user->id)
-            ->where(function ($q) {
-                $q->whereDate('next_meeting_date', '>', now()->toDateString())
-                    ->orWhereDate('next_call_date', '>', now()->toDateString());
-            })
-            ->orderBy('next_meeting_date')
-            ->limit(5)
-            ->get();
-    }
-
-    private function reminders(User $user)
-    {
-        return ReminderNotifications::dueQuery($user)
-            ->with('remindable')
-            ->limit(5)
-            ->get()
-            ->map(fn ($reminder) => [
-                'id' => $reminder->id,
-                'title' => $reminder->title,
-                'remind_at' => $reminder->remind_at->toIso8601String(),
-                'url' => ReminderNotifications::remindableUrl($reminder),
-                'subject' => ReminderNotifications::remindableSubject($reminder),
-            ]);
     }
 }

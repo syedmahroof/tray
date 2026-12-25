@@ -5,6 +5,7 @@ use App\Models\Contact;
 use App\Models\ContactType;
 use App\Models\Enquiry;
 use App\Models\User;
+use App\Models\VisitReport;
 use Database\Seeders\RolePermissionSeeder;
 
 test('guests are redirected to the login page', function () {
@@ -90,4 +91,63 @@ test('non administrators cannot apply dashboard filters by changing the URL', fu
 
     $this->actingAs($manager)->get(route('dashboard', ['user_id' => 999999, 'from' => '2099-01-01']))
         ->assertInertia(fn ($page) => $page->where('filterUsers', null)->where('counts.contacts', 1));
+});
+
+test('follow-ups say who to meet or call, with the details of the last visit', function () {
+    // 20:00 UTC on the 24th is already the 25th in India.
+    $this->travelTo('2026-12-24 20:00:00');
+    $branch = Branch::factory()->create();
+    $user = User::factory()->create(['branch_id' => $branch->id]);
+    $contact = Contact::factory()->create(['branch_id' => $branch->id, 'name' => 'Anju', 'phone' => '98470 00000']);
+    $visit = function (?string $meet, ?string $call, ?User $by = null) use ($branch, $user, $contact): VisitReport {
+        $visit = VisitReport::factory()->create([
+            'branch_id' => $branch->id, 'user_id' => ($by ?? $user)->id, 'visit_date' => '2026-12-20', 'visit_type' => 'Site Visit',
+            'objective' => 'Whatsapp', 'report' => 'Wants a new price', 'next_meeting_date' => $meet, 'next_call_date' => $call,
+        ]);
+        $visit->contacts()->sync([$contact->id]);
+
+        return $visit;
+    };
+
+    $today = $visit('2026-12-25', '2026-12-25');
+    $visit('2026-12-25', null, User::factory()->create(['branch_id' => $branch->id]));
+    $meetLater = $visit('2026-12-30', null);
+    // The meeting has passed; only the call is still to come.
+    $callNext = $visit('2026-12-10', '2026-12-26');
+    $both = $visit('2026-12-29', '2026-12-28');
+    $visit('2026-12-10', null);
+
+    $response = $this->actingAs($user)->get(route('dashboard'));
+
+    expect($response->inertiaProps('todayFollowups'))->toBe(['items' => [[
+        'id' => $today->id,
+        'due_on' => '2026-12-25',
+        'actions' => ['meet', 'call'],
+        'parties' => [['type' => 'contact', 'id' => $contact->id, 'name' => 'Anju', 'phone' => '98470 00000']],
+        'objective' => 'Whatsapp',
+        'report' => 'Wants a new price',
+        'visit_type' => 'Site Visit',
+        'visit_date' => '2026-12-20',
+        'location' => null,
+    ]], 'total' => 1]);
+
+    expect(collect($response->inertiaProps('upcomingFollowups.items'))->map(fn ($item) => [$item['id'], $item['due_on'], $item['actions']])->all())->toBe([
+        [$callNext->id, '2026-12-26', ['call']],
+        [$both->id, '2026-12-28', ['call']],
+        [$meetLater->id, '2026-12-30', ['meet']],
+    ])->and($response->inertiaProps('upcomingFollowups.total'))->toBe(3);
+});
+
+test('the dashboard lists the next 20 follow-ups and counts them all', function () {
+    $branch = Branch::factory()->create();
+    $user = User::factory()->create(['branch_id' => $branch->id]);
+    $contact = Contact::factory()->create(['branch_id' => $branch->id]);
+    VisitReport::factory()->count(22)->hasAttached($contact)->create([
+        'branch_id' => $branch->id, 'user_id' => $user->id, 'next_meeting_date' => now()->addDays(3), 'next_call_date' => null,
+    ]);
+
+    $response = $this->actingAs($user)->get(route('dashboard'));
+
+    expect($response->inertiaProps('upcomingFollowups.items'))->toHaveCount(20)
+        ->and($response->inertiaProps('upcomingFollowups.total'))->toBe(22);
 });

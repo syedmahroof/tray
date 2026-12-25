@@ -16,7 +16,7 @@ class CustomerController extends Controller
         $search = trim((string) $request->input('search', ''));
 
         $customers = Customer::query()
-            ->with(['assignee'])
+            ->with(['assignee', 'creator:id,name'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -33,7 +33,7 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
-        $customer->load(['country', 'state', 'district', 'assignee', 'branch']);
+        $customer->load(['country', 'state', 'district', 'assignee', 'creator:id,name', 'branch']);
 
         return response()->json([
             'customer' => $customer,
@@ -60,6 +60,8 @@ class CustomerController extends Controller
         ]);
 
         $validated['branch_id'] = BranchAccess::defaultBranchId();
+
+        $validated['created_by'] = $request->user()->id;
 
         $customer = Customer::create($validated);
 

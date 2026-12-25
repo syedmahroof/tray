@@ -215,6 +215,14 @@ const activeTab = useTabQuery(
                             </p>
                         </div>
                         <div>
+                            <p class="text-sm text-muted-foreground">
+                                Created by
+                            </p>
+                            <p class="text-sm font-medium">
+                                {{ customer.creator?.name ?? '—' }}
+                            </p>
+                        </div>
+                        <div>
                             <p class="text-sm text-muted-foreground">Branch</p>
                             <p class="text-sm font-medium">
                                 {{ customer.branch.name }}

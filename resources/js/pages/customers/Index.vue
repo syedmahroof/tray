@@ -71,6 +71,7 @@ const props = defineProps<{
     filters: Filters & {
         branch_id?: string | number;
         assigned_to?: string | number;
+        created_by?: string | number;
         country_id?: string | number;
         state_id?: string | number;
         district_id?: string | number;
@@ -92,6 +93,9 @@ const branchId = ref(
 const assignedTo = ref(
     props.filters.assigned_to ? String(props.filters.assigned_to) : 'all',
 );
+const createdBy = ref(
+    props.filters.created_by ? String(props.filters.created_by) : 'all',
+);
 const { place, placeQuery, placeIsActive, resetPlace } =
     useRouteLocationFilters(props.filters);
 
@@ -103,6 +107,7 @@ const updateFilters = () => {
             branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             assigned_to:
                 assignedTo.value !== 'all' ? assignedTo.value : undefined,
+            created_by: createdBy.value !== 'all' ? createdBy.value : undefined,
             ...placeQuery.value,
         },
         {
@@ -118,6 +123,7 @@ const hasActiveFilters = computed(
         branchId.value !== 'all' ||
         search.value !== '' ||
         assignedTo.value !== 'all' ||
+        createdBy.value !== 'all' ||
         placeIsActive.value,
 );
 
@@ -125,6 +131,7 @@ const clearFilters = () => {
     branchId.value = 'all';
     search.value = '';
     assignedTo.value = 'all';
+    createdBy.value = 'all';
     resetPlace();
     updateFilters();
 };
@@ -222,6 +229,29 @@ const confirmDelete = (customer: CustomerListItem) => {
                         </SelectContent>
                     </Select>
 
+                    <!-- Created By Filter -->
+                    <Select
+                        v-model="createdBy"
+                        @update:model-value="updateFilters"
+                    >
+                        <SelectTrigger
+                            class="w-full sm:w-[180px]"
+                            data-test="created-by-filter"
+                        >
+                            <SelectValue placeholder="Created by" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Creators</SelectItem>
+                            <SelectItem
+                                v-for="user in users"
+                                :key="user.id"
+                                :value="String(user.id)"
+                            >
+                                {{ user.name }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+
                     <BranchFilter
                         v-model="branchId"
                         :branches="branches"
@@ -257,6 +287,7 @@ const confirmDelete = (customer: CustomerListItem) => {
                             <TableHead>Name</TableHead>
                             <TableHead>Contact</TableHead>
                             <TableHead>Assigned to</TableHead>
+                            <TableHead>Created by</TableHead>
                             <TableHead class="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -286,6 +317,9 @@ const confirmDelete = (customer: CustomerListItem) => {
                             </TableCell>
                             <TableCell>{{
                                 customer.assignee?.name ?? '—'
+                            }}</TableCell>
+                            <TableCell>{{
+                                customer.creator?.name ?? '—'
                             }}</TableCell>
                             <TableCell class="space-x-1.5 text-right">
                                 <Button
@@ -326,7 +360,7 @@ const confirmDelete = (customer: CustomerListItem) => {
                         </TableRow>
                         <TableRow v-if="customers.data.length === 0">
                             <TableCell
-                                :colspan="5"
+                                :colspan="6"
                                 class="text-center text-muted-foreground"
                             >
                                 No customers yet.

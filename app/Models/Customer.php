@@ -29,15 +29,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $location_id
  * @property int|null $route_id
  * @property int|null $assigned_to
+ * @property int|null $created_by
  * @property-read Country|null $country
  * @property-read State|null $state
  * @property-read District|null $district
  * @property-read Location|null $location
  * @property-read Route|null $route
  * @property-read User|null $assignee
+ * @property-read User|null $creator
  * @property-read Collection<int, ContactPerson> $additionalContacts
  */
-#[Fillable(['branch_id', 'name', 'phone', 'email', 'gst_number', 'rate_tier', 'address', 'country_id', 'state_id', 'district_id', 'location_id', 'route_id', 'assigned_to'])]
+#[Fillable(['branch_id', 'name', 'phone', 'email', 'gst_number', 'rate_tier', 'address', 'country_id', 'state_id', 'district_id', 'location_id', 'route_id', 'assigned_to', 'created_by'])]
 class Customer extends Model
 {
     use BelongsToBranch, DefaultsToHomeCountry, HasAdditionalContacts;
@@ -97,6 +99,16 @@ class Customer extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    /**
+     * Get the user who created this customer.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /**

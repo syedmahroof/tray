@@ -6,6 +6,7 @@ use App\Models\ContactType;
 use App\Models\Enquiry;
 use App\Models\Reminder;
 use App\Models\User;
+use App\Models\VisitReport;
 use Database\Seeders\RolePermissionSeeder;
 
 beforeEach(function () {
@@ -88,4 +89,52 @@ test('the header profile dropdown shows settings and log out', function () {
     $page->click('@header-user-menu');
     $page->assertSee('Settings');
     $page->assertSee('Log out');
+});
+
+test('follow-ups unfold for more details and the cards stay folded', function () {
+    $branch = Branch::factory()->create();
+    $user = User::factory()->create(['branch_id' => $branch->id]);
+    $user->assignRole('Sales Executive');
+    $add = function (string $name, int $days, string $note) use ($branch, $user): VisitReport {
+        $contact = Contact::factory()->create(['branch_id' => $branch->id, 'name' => $name, 'phone' => '98470 00000']);
+        $day = now('Asia/Kolkata')->addDays($days)->toDateString();
+        $visit = VisitReport::factory()->create([
+            'branch_id' => $branch->id, 'user_id' => $user->id, 'objective' => 'Whatsapp', 'report' => $note, 'visit_type' => 'Site Visit',
+            'next_meeting_date' => $days % 2 ? null : $day, 'next_call_date' => $days % 2 ? $day : null,
+        ]);
+        $visit->contacts()->sync([$contact->id]);
+
+        return $visit;
+    };
+    $first = $add('Universal Pipes', 0, 'Asked for a new price on the 4 inch covers');
+    $add('Bombay Trading Company', 0, 'Sample to be provided');
+    $add('Malabar Constructions', 1, 'Call about the order');
+    $add('Hill View Builders', 2, 'Show the new catalogue');
+    Reminder::factory()->create([
+        'remindable_type' => Contact::class, 'remindable_id' => $first->contacts()->first()->id, 'user_id' => $user->id,
+        'title' => 'Tax invoice to give', 'remind_at' => now()->subHour(), 'status' => 'pending',
+    ]);
+    $this->actingAs($user);
+
+    $page = visit('/dashboard')->on()->desktop()
+        ->assertSee('Universal Pipes')
+        ->assertDontSee('New visit report')
+        ->click("@follow-up-{$first->id}-toggle")
+        ->assertSee('Last visit')
+        ->assertSee('New visit report')
+        ->screenshot(filename: 'dashboard-follow-ups')
+        ->click('@upcoming-follow-ups-toggle')
+        ->assertDontSee('Malabar Constructions')
+        ->assertNoJavaScriptErrors();
+
+    $page->navigate('/dashboard')->assertSee('Universal Pipes')->assertDontSee('Malabar Constructions');
+
+    $page->click("@follow-up-{$first->id}-toggle")->click('New visit report')
+        ->assertPathIs('/visit-reports/create')
+        ->assertSee('Universal Pipes');
+
+    visit('/dashboard')->on()->mobile()
+        ->click("@follow-up-{$first->id}-toggle")
+        ->assertSee('Last visit')
+        ->screenshot(filename: 'dashboard-follow-ups-phone');
 });
