@@ -119,7 +119,9 @@ const direction = computed(() => {
                 </span>
             </div>
 
-            <p class="text-2xl leading-none font-semibold tabular-nums">
+            <p
+                class="text-lg leading-none font-semibold tabular-nums sm:text-2xl"
+            >
                 {{ formatAnalytics(stat.value, stat.format) }}
             </p>
 

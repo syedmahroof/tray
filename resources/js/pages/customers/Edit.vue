@@ -58,7 +58,7 @@ const userOptions = computed(() =>
             class="max-w-3xl space-y-6"
             v-slot="{ errors, processing }"
         >
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="name">Name *</Label>
                     <Input
@@ -121,7 +121,7 @@ const userOptions = computed(() =>
                 </div>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="gst_number">GST Number</Label>
                     <Input

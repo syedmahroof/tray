@@ -71,7 +71,7 @@ const dialogAction = computed(() =>
     <Head title="Suppliers" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
             <Heading
                 variant="small"
                 title="Suppliers"
@@ -231,7 +231,7 @@ const dialogAction = computed(() =>
                     <InputError :message="errors.name" />
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="supplier-contact">Contact person</Label>
                         <Input

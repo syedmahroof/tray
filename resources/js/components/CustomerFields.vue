@@ -47,7 +47,7 @@ const userOptions = computed(() =>
 
 <template>
     <div class="space-y-6">
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
                 <Label :for="`${idPrefix}name`">Name *</Label>
                 <Input
@@ -96,7 +96,7 @@ const userOptions = computed(() =>
             </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
                 <Label :for="`${idPrefix}gst_number`">GST Number</Label>
                 <Input

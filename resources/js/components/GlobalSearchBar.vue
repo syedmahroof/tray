@@ -189,8 +189,9 @@ onBeforeUnmount(() => {
             v-model="query"
             type="search"
             placeholder="Search projects, contacts, builders…"
+            aria-label="Search"
             data-test="global-search-input"
-            class="h-9 w-full rounded-lg border border-input bg-background px-9 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="h-9 w-full rounded-lg border border-input bg-background pr-0 pl-9 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus:pr-2 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:pr-9 sm:focus:pr-9"
             @focus="onFocus"
         />
         <kbd
@@ -202,7 +203,7 @@ onBeforeUnmount(() => {
 
         <div
             v-if="open"
-            class="absolute right-0 z-50 mt-2 max-h-[70vh] w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+            class="fixed inset-x-4 top-14 z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:w-[26rem]"
         >
             <div
                 v-if="isLoading && totalResults === 0"

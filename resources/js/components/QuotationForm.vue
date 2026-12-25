@@ -741,7 +741,9 @@ const submit = () => {
                                 builder, or enquiry.
                             </p>
                         </div>
-                        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div
+                            class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                        >
                             <div class="grid content-start gap-2">
                                 <Label>Customer</Label>
                                 <Combobox
@@ -834,7 +836,9 @@ const submit = () => {
                         >
                             Quotation
                         </h3>
-                        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div
+                            class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                        >
                             <div class="grid content-start gap-2">
                                 <Label for="gstin">Buyer GSTIN</Label>
                                 <Input
@@ -1302,12 +1306,12 @@ const submit = () => {
                 </CardContent>
             </Card>
 
-            <div class="grid gap-6 lg:grid-cols-3">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <Card class="lg:col-span-2">
                     <CardHeader>
                         <CardTitle>Notes &amp; Terms</CardTitle>
                     </CardHeader>
-                    <CardContent class="grid gap-4 sm:grid-cols-2">
+                    <CardContent class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid content-start gap-2 sm:col-span-2">
                             <Label for="details">Quotation details</Label>
                             <Textarea

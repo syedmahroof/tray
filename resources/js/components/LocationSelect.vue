@@ -326,7 +326,7 @@ const submitCreate = () => {
 <template>
     <div>
         <div
-            class="grid gap-4 sm:grid-cols-2"
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2"
             :class="hideCountry ? 'lg:grid-cols-4' : 'lg:grid-cols-3'"
         >
             <div v-if="!hideCountry" class="grid content-start gap-2">

@@ -238,14 +238,14 @@ const sendEmail = () => {
     <Head title="Quotations" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 title="Quotations"
                 description="Create and manage price quotations"
             />
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Button variant="outline" as-child>
                     <Link :href="analyticsShow('quotations')"
                         ><ChartColumn /> Analytics</Link

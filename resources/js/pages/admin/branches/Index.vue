@@ -44,7 +44,7 @@ const confirmDelete = (branch: Branch) => {
     <Head title="Branches" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 title="Branches"

@@ -116,7 +116,7 @@ const activeTab = useTabQuery(
     <Head :title="project.name" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <Link
                     :href="index()"
@@ -131,7 +131,7 @@ const activeTab = useTabQuery(
                 />
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Button
                     v-if="permissions.includes('visit-reports.create')"
                     variant="outline"
@@ -184,7 +184,7 @@ const activeTab = useTabQuery(
             </TabsList>
 
             <TabsContent value="details" class="mt-4 space-y-6">
-                <div class="grid gap-6 md:grid-cols-2">
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <!-- Project Information -->
                     <Card>
                         <CardHeader
@@ -347,7 +347,7 @@ const activeTab = useTabQuery(
                             >
                         </CardHeader>
                         <CardContent
-                            class="grid gap-4 pt-6 sm:grid-cols-2 md:grid-cols-3"
+                            class="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2 md:grid-cols-3"
                         >
                             <div class="sm:col-span-2 md:col-span-3">
                                 <p class="text-sm text-muted-foreground">

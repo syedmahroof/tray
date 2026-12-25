@@ -16,7 +16,7 @@ defineProps<{
 
 <template>
     <div
-        class="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0"
+        class="relative grid h-dvh grid-cols-1 flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0"
     >
         <div
             class="relative hidden h-full flex-col bg-muted p-10 text-white lg:flex dark:border-r"
@@ -32,7 +32,10 @@ defineProps<{
                     :alt="brand.name"
                     class="mr-2 h-12 w-auto max-w-[150px] object-contain"
                 />
-                <AppLogoIcon v-else class="mr-2 size-8 fill-current text-white" />
+                <AppLogoIcon
+                    v-else
+                    class="mr-2 size-8 fill-current text-white"
+                />
                 {{ brand?.name ?? name }}
             </Link>
         </div>

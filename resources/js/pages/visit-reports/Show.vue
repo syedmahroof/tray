@@ -85,7 +85,7 @@ const visitTypeIcon = computed(() => {
             </Link>
 
             <!-- Title hero -->
-            <div class="flex items-start justify-between gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="flex items-start gap-3">
                     <span
                         class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#0ea5e9]/10 text-[#0ea5e9]"
@@ -162,7 +162,7 @@ const visitTypeIcon = computed(() => {
                         >
                     </CardHeader>
                     <CardContent
-                        class="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-4"
+                        class="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-4"
                     >
                         <div>
                             <p
@@ -279,7 +279,9 @@ const visitTypeIcon = computed(() => {
                             >Visit Details</CardTitle
                         >
                     </CardHeader>
-                    <CardContent class="grid gap-5 pt-6 sm:grid-cols-2">
+                    <CardContent
+                        class="grid grid-cols-1 gap-5 pt-6 sm:grid-cols-2"
+                    >
                         <div>
                             <p
                                 class="flex items-center gap-1.5 text-sm text-muted-foreground"

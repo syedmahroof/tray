@@ -4,6 +4,7 @@ use App\Models\Branch;
 use App\Models\Builder;
 use App\Models\Project;
 use App\Models\User;
+use App\Models\VisitReport;
 use Database\Seeders\RolePermissionSeeder;
 
 beforeEach(function () {
@@ -271,4 +272,20 @@ test('a builder without additional contacts still sends an empty contact list to
     $this->actingAs($manager)
         ->get(route('builders.show', $builder))
         ->assertInertia(fn ($page) => $page->has('builder.builder_contacts', 0));
+});
+
+test('a builder page lists its visit reports, newest first', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('Admin');
+    $builder = Builder::factory()->create();
+    $older = VisitReport::factory()->create(['branch_id' => $builder->branch_id, 'visit_date' => now()->subWeek()]);
+    $newer = VisitReport::factory()->create(['branch_id' => $builder->branch_id, 'visit_date' => now()]);
+    $builder->visitReports()->attach([$older->id, $newer->id]);
+
+    $this->actingAs($admin)
+        ->get(route('builders.show', $builder))
+        ->assertInertia(fn ($page) => $page
+            ->has('visitReports', 2)
+            ->where('visitReports.0.id', $newer->id)
+            ->where('visitReports.0.user.name', $newer->user->name));
 });

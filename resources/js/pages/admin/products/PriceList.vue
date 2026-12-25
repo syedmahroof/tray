@@ -142,7 +142,7 @@ const exportBranchesUrl = computed(() =>
                 "
             />
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Button variant="outline" as-child>
                     <a :href="exportUrl"><Download /> Export by category</a>
                 </Button>
@@ -176,7 +176,7 @@ const exportBranchesUrl = computed(() =>
                         <Building2 class="h-4 w-4 text-[#0891b2]" />
                         <MultiCombobox
                             v-model="branchIds"
-                            class="w-[220px]"
+                            class="min-w-0 flex-1 sm:w-[220px] sm:flex-none"
                             placeholder="All branches"
                             :options="branchOptions"
                             data-test="branch-filter"
@@ -188,7 +188,7 @@ const exportBranchesUrl = computed(() =>
                         <Package class="h-4 w-4 text-[#ca8a04]" />
                         <MultiCombobox
                             v-model="categoryIds"
-                            class="w-[220px]"
+                            class="min-w-0 flex-1 sm:w-[220px] sm:flex-none"
                             placeholder="All categories"
                             :options="asOptions(productCategories)"
                             @update:model-value="updateFilters"
@@ -199,7 +199,7 @@ const exportBranchesUrl = computed(() =>
                         <Tag class="h-4 w-4 text-[#e11d48]" />
                         <MultiCombobox
                             v-model="brandIds"
-                            class="w-[200px]"
+                            class="min-w-0 flex-1 sm:w-[200px] sm:flex-none"
                             placeholder="All brands"
                             :options="asOptions(brands)"
                             @update:model-value="updateFilters"
@@ -207,7 +207,7 @@ const exportBranchesUrl = computed(() =>
                     </div>
 
                     <Select v-model="unit" @update:model-value="updateFilters">
-                        <SelectTrigger class="w-[130px]">
+                        <SelectTrigger class="w-full sm:w-[130px]">
                             <SelectValue placeholder="Unit" />
                         </SelectTrigger>
                         <SelectContent>

@@ -114,14 +114,14 @@ const columnCounts = computed(() =>
     <Head title="Enquiries — Kanban" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 title="Enquiries"
                 description="Drag a card to a different column to update its status"
             />
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Button variant="outline" as-child>
                     <Link :href="enquiriesIndex()">
                         <LayoutGrid /> List view
@@ -133,7 +133,7 @@ const columnCounts = computed(() =>
             </div>
         </div>
 
-        <div class="grid gap-4 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
             <div
                 v-for="column in columnCounts"
                 :key="column.status"
@@ -176,9 +176,16 @@ const columnCounts = computed(() =>
                                 :href="show(enquiry.id)"
                                 class="text-sm font-medium hover:underline"
                             >
-                                {{ enquiry.customer?.name ?? enquiry.contact?.name ?? '—' }}
+                                {{
+                                    enquiry.customer?.name ??
+                                    enquiry.contact?.name ??
+                                    '—'
+                                }}
                             </Link>
-                            <p v-if="enquiry.customer && enquiry.contact" class="text-xs text-muted-foreground mt-0.5">
+                            <p
+                                v-if="enquiry.customer && enquiry.contact"
+                                class="mt-0.5 text-xs text-muted-foreground"
+                            >
                                 c/o {{ enquiry.contact.name }}
                             </p>
                             <p class="text-xs text-muted-foreground">

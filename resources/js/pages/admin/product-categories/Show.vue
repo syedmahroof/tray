@@ -110,7 +110,7 @@ watchDebounced(search, () => updateFilters(), { debounce: 300 });
             </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard
                 label="Products"
                 :value="stats.products"

@@ -150,7 +150,7 @@ const sectionHref = (key: string) =>
             </CardContent>
         </Card>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card v-for="chart in breakdowns" :key="chart.title">
                 <CardHeader>
                     <CardTitle class="text-base">{{ chart.title }}</CardTitle>

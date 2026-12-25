@@ -263,7 +263,9 @@ const submit = () => {
             <CardHeader>
                 <CardTitle>Order details</CardTitle>
             </CardHeader>
-            <CardContent class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <CardContent
+                class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            >
                 <div v-if="isSale" class="grid gap-2">
                     <Label>Customer *</Label>
                     <Combobox
@@ -376,23 +378,33 @@ const submit = () => {
                 >
             </CardHeader>
             <CardContent class="overflow-x-auto px-0">
-                <Table class="min-w-[58rem]">
+                <!-- Fixed column widths, so no field is squeezed on a phone. -->
+                <Table
+                    class="table-fixed"
+                    :class="isSale ? 'min-w-[66rem]' : 'min-w-[74rem]'"
+                >
                     <TableHeader>
                         <TableRow>
-                            <TableHead class="w-72 pl-6">Product</TableHead>
+                            <TableHead class="w-60 pl-6">Product</TableHead>
                             <TableHead>Description *</TableHead>
-                            <TableHead v-if="isSale">HSN</TableHead>
-                            <TableHead class="text-right">Qty</TableHead>
-                            <TableHead v-if="!isSale">Unit</TableHead>
-                            <TableHead class="text-right">{{
+                            <TableHead v-if="isSale" class="w-28"
+                                >HSN</TableHead
+                            >
+                            <TableHead class="w-24 text-right">Qty</TableHead>
+                            <TableHead v-if="!isSale" class="w-28"
+                                >Unit</TableHead
+                            >
+                            <TableHead class="w-36 text-right">{{
                                 isSale ? 'Unit price' : 'Price basis / rate'
                             }}</TableHead>
-                            <TableHead v-if="!isSale" class="text-right"
+                            <TableHead v-if="!isSale" class="w-32 text-right"
                                 >Adjustment %</TableHead
                             >
-                            <TableHead class="text-right">GST %</TableHead>
-                            <TableHead class="text-right">Amount</TableHead>
-                            <TableHead class="pr-6" />
+                            <TableHead class="w-24 text-right">GST %</TableHead>
+                            <TableHead class="w-32 text-right"
+                                >Amount</TableHead
+                            >
+                            <TableHead class="w-16 pr-6" />
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -442,13 +454,14 @@ const submit = () => {
                             <TableCell>
                                 <Input
                                     v-model="item.quantity"
+                                    aria-label="Quantity"
                                     type="number"
                                     min="0.01"
                                     step="0.01"
                                     class="text-right"
                                 />
                             </TableCell>
-                            <TableCell v-if="!isSale" class="min-w-24">
+                            <TableCell v-if="!isSale" class="whitespace-normal">
                                 <Select v-model="item.unit">
                                     <SelectTrigger aria-label="Unit"
                                         ><SelectValue placeholder="Unit"
@@ -468,7 +481,7 @@ const submit = () => {
                                     "
                                 />
                             </TableCell>
-                            <TableCell class="min-w-28">
+                            <TableCell class="whitespace-normal">
                                 <Select
                                     v-if="!isSale"
                                     :model-value="item.price_basis || 'manual'"
@@ -531,7 +544,7 @@ const submit = () => {
                                     No saved rate. Enter it manually.
                                 </p>
                             </TableCell>
-                            <TableCell v-if="!isSale" class="min-w-28">
+                            <TableCell v-if="!isSale" class="whitespace-normal">
                                 <Input
                                     v-model="item.adjustment_percent"
                                     aria-label="Adjustment percentage"
@@ -555,6 +568,7 @@ const submit = () => {
                             <TableCell>
                                 <Input
                                     v-model="item.tax_percentage"
+                                    aria-label="GST percentage"
                                     type="number"
                                     min="0"
                                     max="100"
@@ -587,7 +601,7 @@ const submit = () => {
                 </Button>
             </CardFooter>
         </Card>
-        <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem]">
             <Card>
                 <CardHeader>
                     <CardTitle>Notes and terms</CardTitle>

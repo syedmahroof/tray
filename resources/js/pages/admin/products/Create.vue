@@ -129,7 +129,7 @@ const brandOptions = computed(() =>
                 <InputError :message="errors.name" />
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="code">Product Code</Label>
                     <Input
@@ -180,7 +180,7 @@ const brandOptions = computed(() =>
                 <InputError :message="errors.brand_id" />
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div class="grid gap-2">
                     <Label for="price">Price (incl. tax)</Label>
                     <Input
@@ -216,7 +216,7 @@ const brandOptions = computed(() =>
                 </div>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div class="grid gap-2">
                     <Label>Tax Type (GST Slab)</Label>
                     <Select

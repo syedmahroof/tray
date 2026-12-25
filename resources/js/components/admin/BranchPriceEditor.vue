@@ -386,7 +386,7 @@ const basisHint = (row: Row) => {
             </div>
 
             <template v-if="!row.removed">
-                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div class="grid gap-2">
                         <Label :for="`cost-${row.key}`">Cost</Label>
                         <Input
@@ -454,7 +454,7 @@ const basisHint = (row: Row) => {
                     {{ basisHint(row) }}
                 </p>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div
                         v-for="tier in RATE_TIER_KEYS"
                         :key="tier"

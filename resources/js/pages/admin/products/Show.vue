@@ -128,7 +128,7 @@ const fieldLabel = (field: string) =>
     <Head :title="product.name" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <Link
                     :href="index()"
@@ -155,7 +155,7 @@ const fieldLabel = (field: string) =>
             </Button>
         </div>
 
-        <div class="grid gap-6 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
             <!-- Details -->
             <Card>
                 <CardHeader
@@ -330,7 +330,7 @@ const fieldLabel = (field: string) =>
                         </CardTitle>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <Select v-model="historyBranch">
                             <SelectTrigger class="w-[200px]">
                                 <SelectValue placeholder="All branches" />

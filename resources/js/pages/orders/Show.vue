@@ -92,7 +92,7 @@ defineOptions({
 <template>
     <Head :title="order.number" />
     <div class="space-y-6">
-        <div class="flex items-start justify-between gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <Link
                     :href="routes.index()"
@@ -159,7 +159,7 @@ defineOptions({
                 </Button>
             </div>
         </div>
-        <div class="grid gap-6 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card class="lg:col-span-2">
                 <CardHeader>
                     <CardTitle>Items</CardTitle>
@@ -320,7 +320,7 @@ defineOptions({
             <CardHeader>
                 <CardTitle>Notes and terms</CardTitle>
             </CardHeader>
-            <CardContent class="grid gap-6 md:grid-cols-2">
+            <CardContent class="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div v-if="order.notes">
                     <h3 class="mb-1 text-sm font-medium">Notes</h3>
                     <p

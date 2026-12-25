@@ -90,7 +90,7 @@ const searchProducts = (query: { search: string; page: number }) =>
             class="max-w-3xl space-y-6"
             v-slot="{ errors, processing }"
         >
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="customer_id">Customer</Label>
                     <Combobox
@@ -122,7 +122,7 @@ const searchProducts = (query: { search: string; page: number }) =>
                 </div>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="project_id">Project</Label>
                     <Combobox
@@ -170,7 +170,7 @@ const searchProducts = (query: { search: string; page: number }) =>
                 </div>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="status">Status</Label>
                     <Select name="status" :default-value="enquiry.status">

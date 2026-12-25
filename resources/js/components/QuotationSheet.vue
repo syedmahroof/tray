@@ -140,7 +140,7 @@ const percent = (value: number) => `${Number(value.toFixed(2))}%`;
 <template>
     <div class="flex flex-col gap-6">
         <!-- Who the quotation is from, who it is for, and its own details -->
-        <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             <Card class="gap-0">
                 <CardHeader class="flex flex-row items-center gap-2 border-b">
                     <Building2 class="h-4 w-4 text-muted-foreground" />
@@ -156,7 +156,7 @@ const percent = (value: number) => `${Number(value.toFixed(2))}%`;
                         {{ line }}
                     </p>
                     <dl
-                        class="grid grid-cols-[5.5rem_1fr] gap-x-2 gap-y-1 pt-2"
+                        class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 pt-2"
                     >
                         <template v-if="companyPhones.length">
                             <dt class="text-muted-foreground">Phone</dt>
@@ -209,7 +209,7 @@ const percent = (value: number) => `${Number(value.toFixed(2))}%`;
                         {{ line }}
                     </p>
                     <dl
-                        class="grid grid-cols-[5.5rem_1fr] gap-x-2 gap-y-1 pt-2"
+                        class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 pt-2"
                     >
                         <template v-if="attention">
                             <dt class="text-muted-foreground">Attn.</dt>
@@ -261,7 +261,9 @@ const percent = (value: number) => `${Number(value.toFixed(2))}%`;
                     </CardTitle>
                 </CardHeader>
                 <CardContent class="pt-4 text-sm">
-                    <dl class="grid grid-cols-[7rem_1fr] gap-x-2 gap-y-2">
+                    <dl
+                        class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-2 gap-y-2"
+                    >
                         <template
                             v-for="([label, value], index) in details"
                             :key="index"
@@ -473,7 +475,7 @@ const percent = (value: number) => `${Number(value.toFixed(2))}%`;
             </CardContent>
         </Card>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <!-- The tax, by HSN -->
             <Card class="gap-0">
                 <CardHeader class="flex flex-row items-center gap-2 border-b">
@@ -591,7 +593,7 @@ const percent = (value: number) => `${Number(value.toFixed(2))}%`;
                 <CardContent class="pt-4 text-sm">
                     <dl
                         v-if="company.bank?.name"
-                        class="grid grid-cols-[8rem_1fr] gap-x-2 gap-y-2"
+                        class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-2 gap-y-2"
                     >
                         <dt class="text-muted-foreground">Account Name</dt>
                         <dd class="font-medium">{{ company.name }}</dd>
@@ -636,7 +638,9 @@ const percent = (value: number) => `${Number(value.toFixed(2))}%`;
                     Terms &amp; Notes
                 </CardTitle>
             </CardHeader>
-            <CardContent class="grid gap-6 pt-4 text-sm md:grid-cols-2">
+            <CardContent
+                class="grid grid-cols-1 gap-6 pt-4 text-sm md:grid-cols-2"
+            >
                 <div v-if="termLines.length">
                     <p class="mb-2 font-medium">Terms and Conditions</p>
                     <ol

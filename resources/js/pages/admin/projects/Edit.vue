@@ -153,7 +153,7 @@ const removeProjectContact = (key: number) => {
     <Head :title="`Edit ${project.name}`" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 :title="`Edit ${project.name}`"

@@ -31,7 +31,9 @@ defineProps<{
                 <component :is="icon" class="size-5" />
             </span>
             <div class="min-w-0">
-                <p class="text-xl leading-none font-semibold tabular-nums">
+                <p
+                    class="text-base leading-none font-semibold tabular-nums sm:text-xl"
+                >
                     {{ value }}
                 </p>
                 <p class="mt-1 truncate text-xs text-muted-foreground">

@@ -99,7 +99,7 @@ const permissions = computed(() => usePage().props.auth.permissions);
     <Head :title="builder.name" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <Link
                     :href="index()"
@@ -119,7 +119,7 @@ const permissions = computed(() => usePage().props.auth.permissions);
             </Button>
         </div>
 
-        <div class="grid gap-6 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
             <!-- Profile Info -->
             <Card>
                 <CardHeader
@@ -272,7 +272,7 @@ const permissions = computed(() => usePage().props.auth.permissions);
                 </CardContent>
                 <CardContent
                     v-else
-                    class="grid gap-3 pt-6 sm:grid-cols-2 lg:grid-cols-3"
+                    class="grid grid-cols-1 gap-3 pt-6 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     <div
                         v-for="contact in builder.builder_contacts"
@@ -391,7 +391,7 @@ const permissions = computed(() => usePage().props.auth.permissions);
             <div class="space-y-4 md:col-span-2">
                 <Card>
                     <CardHeader
-                        class="flex flex-row items-center justify-between border-b pb-3"
+                        class="flex flex-row flex-wrap items-center justify-between gap-2 border-b pb-3"
                     >
                         <div class="flex items-center gap-2">
                             <ClipboardList class="h-5 w-5 text-[#0ea5e9]" />

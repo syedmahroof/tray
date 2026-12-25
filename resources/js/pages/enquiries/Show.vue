@@ -76,7 +76,7 @@ const statusVariant = computed(() => {
     <Head :title="`Enquiry #${enquiry.id}`" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <Link
                     :href="index()"
@@ -137,9 +137,13 @@ const statusVariant = computed(() => {
                             >Enquiry Details</CardTitle
                         >
                     </CardHeader>
-                    <CardContent class="grid gap-4 pt-6 sm:grid-cols-2">
+                    <CardContent
+                        class="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2"
+                    >
                         <div v-if="enquiry.customer">
-                            <p class="text-sm text-muted-foreground">Customer</p>
+                            <p class="text-sm text-muted-foreground">
+                                Customer
+                            </p>
                             <Link
                                 :href="showCustomer(enquiry.customer.id)"
                                 class="mt-0.5 flex items-center gap-1.5 text-sm font-medium hover:underline"

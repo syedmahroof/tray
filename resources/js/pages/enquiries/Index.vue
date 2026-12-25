@@ -155,14 +155,14 @@ const confirmDelete = (enquiry: EnquiryListItem) => {
     <Head title="Enquiries" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 title="Enquiries"
                 description="Track and follow up on customer enquiries"
             />
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Button variant="outline" as-child>
                     <Link :href="kanban()"><LayoutGrid /> Kanban view</Link>
                 </Button>
@@ -172,7 +172,7 @@ const confirmDelete = (enquiry: EnquiryListItem) => {
             </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
                 v-for="card in statCards"
                 :key="card.key"

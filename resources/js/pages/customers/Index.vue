@@ -144,7 +144,7 @@ const confirmDelete = (customer: CustomerListItem) => {
     <Head title="Customers" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 title="Customers"
@@ -157,7 +157,7 @@ const confirmDelete = (customer: CustomerListItem) => {
         </div>
 
         <!-- Stat Cards -->
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
                 label="Total Customers"
                 :value="stats.total"

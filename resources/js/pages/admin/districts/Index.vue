@@ -54,7 +54,7 @@ const confirmDelete = (district: District) => {
     <Head :title="`${state.name} districts`" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 :title="`${state.name} districts`"

@@ -166,7 +166,7 @@ const contactsByTypeData = computed(
             description="An overview of your CRM activity"
         />
 
-        <div class="grid gap-4 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Card>
                 <CardHeader>
                     <CardTitle class="flex items-center gap-2">
@@ -311,7 +311,7 @@ const contactsByTypeData = computed(
                     placeholder="All users"
                 />
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Label
                     for="dashboard-from"
                     class="text-xs text-muted-foreground"
@@ -358,7 +358,7 @@ const contactsByTypeData = computed(
         </form>
 
         <div
-            class="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 xl:grid-cols-6"
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 xl:grid-cols-6"
         >
             <StatCard
                 v-for="card in statCards"
@@ -372,7 +372,7 @@ const contactsByTypeData = computed(
 
         <div
             v-if="enquiriesByStatus || enquiriesByMonth"
-            class="grid gap-4 lg:grid-cols-2"
+            class="grid grid-cols-1 gap-4 lg:grid-cols-2"
         >
             <Card v-if="enquiriesByStatus">
                 <CardHeader>

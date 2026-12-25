@@ -153,34 +153,55 @@ watch(filterDate, (newVal) => {
     <Head title="Reports" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div
+            class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        >
             <Heading
                 variant="small"
                 title="Reports"
                 description="Sales performance, product demand, and staff activity"
             />
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Select v-model="filterDate">
                     <SelectTrigger class="w-[180px]">
                         <SelectValue placeholder="Select Date Range" />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="last_7_days">Last 7 days</SelectItem>
-                        <SelectItem value="last_30_days">Last 30 days</SelectItem>
+                        <SelectItem value="last_30_days"
+                            >Last 30 days</SelectItem
+                        >
                         <SelectItem value="this_month">This month</SelectItem>
-                        <SelectItem value="last_3_months">Last 3 months</SelectItem>
-                        <SelectItem value="last_6_months">Last 6 months</SelectItem>
+                        <SelectItem value="last_3_months"
+                            >Last 3 months</SelectItem
+                        >
+                        <SelectItem value="last_6_months"
+                            >Last 6 months</SelectItem
+                        >
                         <SelectItem value="last_year">Last year</SelectItem>
                         <SelectItem value="all">All</SelectItem>
                         <SelectItem value="custom">Custom</SelectItem>
                     </SelectContent>
                 </Select>
 
-                <div v-if="filterDate === 'custom'" class="flex items-center gap-2">
-                    <Input type="date" v-model="filterStartDate" @change="applyFilters" class="w-[150px]" />
+                <div
+                    v-if="filterDate === 'custom'"
+                    class="flex flex-wrap items-center gap-2"
+                >
+                    <Input
+                        type="date"
+                        v-model="filterStartDate"
+                        @change="applyFilters"
+                        class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
+                    />
                     <span class="text-sm text-muted-foreground">to</span>
-                    <Input type="date" v-model="filterEndDate" @change="applyFilters" class="w-[150px]" />
+                    <Input
+                        type="date"
+                        v-model="filterEndDate"
+                        @change="applyFilters"
+                        class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
+                    />
                 </div>
             </div>
         </div>
@@ -225,7 +246,7 @@ watch(filterDate, (newVal) => {
             </Card>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <!-- Most enquired products -->
             <Card>
                 <CardHeader class="border-b">
@@ -304,7 +325,7 @@ watch(filterDate, (newVal) => {
             </Card>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <!-- Quotations by status -->
             <Card>
                 <CardHeader class="border-b">

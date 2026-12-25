@@ -149,14 +149,14 @@ const confirmDelete = (product: ProductListItem) => {
     <Head title="Products" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 title="Products"
                 description="Manage units and offerings within each project"
             />
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Button variant="outline" as-child>
                     <Link :href="priceList()"><Table2 /> Price list</Link>
                 </Button>
@@ -250,12 +250,12 @@ const confirmDelete = (product: ProductListItem) => {
                     </Select>
 
                     <!-- Created Date Range -->
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
                         <CalendarDays class="h-4 w-4 text-[#16a34a]" />
                         <Input
                             v-model="createdFrom"
                             type="date"
-                            class="w-[150px]"
+                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
                             aria-label="Created from"
                             @change="updateFilters"
                         />
@@ -263,7 +263,7 @@ const confirmDelete = (product: ProductListItem) => {
                         <Input
                             v-model="createdTo"
                             type="date"
-                            class="w-[150px]"
+                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
                             aria-label="Created to"
                             @change="updateFilters"
                         />

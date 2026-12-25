@@ -70,7 +70,7 @@ const activeTab = useTabQuery(
     <Head :title="customer.name" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <Link
                     :href="index()"
@@ -141,7 +141,9 @@ const activeTab = useTabQuery(
                             >Customer Details</CardTitle
                         >
                     </CardHeader>
-                    <CardContent class="grid gap-4 pt-6 sm:grid-cols-2">
+                    <CardContent
+                        class="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2"
+                    >
                         <div>
                             <p class="text-sm text-muted-foreground">Phone</p>
                             <p

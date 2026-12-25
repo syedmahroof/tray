@@ -198,14 +198,14 @@ const confirmDelete = (builder: BuilderListItem) => {
     <Head title="Builders" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 title="Builders"
                 description="Manage the developers behind your projects"
             />
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Button variant="outline" as-child>
                     <a :href="exportUrl"><Download /> Export</a>
                 </Button>
@@ -216,7 +216,7 @@ const confirmDelete = (builder: BuilderListItem) => {
         </div>
 
         <!-- Stat Cards -->
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
                 label="Total Builders"
                 :value="stats.total"
@@ -346,12 +346,12 @@ const confirmDelete = (builder: BuilderListItem) => {
                     </Select>
 
                     <!-- Created Date Range -->
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
                         <CalendarDays class="h-4 w-4 text-[#16a34a]" />
                         <Input
                             v-model="createdFrom"
                             type="date"
-                            class="w-[150px]"
+                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
                             aria-label="Created from"
                             @change="updateFilters"
                         />
@@ -359,7 +359,7 @@ const confirmDelete = (builder: BuilderListItem) => {
                         <Input
                             v-model="createdTo"
                             type="date"
-                            class="w-[150px]"
+                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
                             aria-label="Created to"
                             @change="updateFilters"
                         />

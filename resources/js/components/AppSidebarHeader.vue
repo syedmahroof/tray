@@ -54,19 +54,22 @@ const shortcuts = [
 
 <template>
     <header
-        class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border/70 px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4"
+        class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border/70 px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4"
     >
-        <div class="flex items-center gap-2">
-            <SidebarTrigger class="-ml-1" />
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+            <SidebarTrigger class="-ml-1 shrink-0" />
             <template v-if="breadcrumbs && breadcrumbs.length > 0">
                 <Breadcrumbs :breadcrumbs="breadcrumbs" />
             </template>
         </div>
 
-        <div class="flex items-center gap-1">
+        <div class="flex shrink-0 items-center gap-1">
             <TooltipProvider :delay-duration="0">
                 <nav class="mr-1 hidden items-center gap-0.5 md:flex">
-                    <Tooltip v-for="shortcut in shortcuts" :key="shortcut.label">
+                    <Tooltip
+                        v-for="shortcut in shortcuts"
+                        :key="shortcut.label"
+                    >
                         <TooltipTrigger as-child>
                             <Button
                                 variant="ghost"
@@ -90,7 +93,10 @@ const shortcuts = [
                 </nav>
             </TooltipProvider>
 
-            <div class="mr-2">
+            <!-- On a phone the search is an icon that opens when tapped. -->
+            <div
+                class="w-10 transition-[width] focus-within:w-40 sm:mr-2 sm:w-auto sm:focus-within:w-auto"
+            >
                 <GlobalSearchBar />
             </div>
             <AppearanceToggleDropdown />

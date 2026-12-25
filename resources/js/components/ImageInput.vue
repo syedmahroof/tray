@@ -96,14 +96,14 @@ onBeforeUnmount(releasePreview);
                 />
                 <ImagePlus v-else class="size-6 text-muted-foreground" />
             </div>
-            <div class="grid min-w-0 gap-2">
+            <div class="grid min-w-0 flex-1 grid-cols-1 gap-2">
                 <input
                     :id="id"
                     ref="input"
                     type="file"
                     :name="name"
                     accept="image/png,image/jpeg,image/webp"
-                    class="max-w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted"
+                    class="w-full min-w-0 text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted"
                     @change="onChange"
                 />
                 <p class="text-xs text-muted-foreground">

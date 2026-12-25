@@ -135,7 +135,7 @@ defineOptions({
                     <InputError :message="errors.bank_account_number" />
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="bank_branch">Bank branch</Label>
                         <Input

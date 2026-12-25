@@ -43,7 +43,7 @@ const confirmDelete = (role: RoleSummary) => {
     <Head title="Roles" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 title="Roles"
@@ -79,12 +79,12 @@ const confirmDelete = (role: RoleSummary) => {
                             }}</TableCell>
                             <TableCell>{{ role.permissions_count }}</TableCell>
                             <TableCell>{{ role.users_count }}</TableCell>
-                            <TableCell class="text-right space-x-1.5">
+                            <TableCell class="space-x-1.5 text-right">
                                 <Button
                                     variant="ghost"
                                     size="sm"
                                     as-child
-                                    class="bg-amber-50 text-amber-600 hover:text-amber-800 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-400 dark:hover:text-amber-300 dark:hover:bg-amber-900/40"
+                                    class="bg-amber-50 text-amber-600 hover:bg-amber-100 hover:text-amber-800 dark:bg-amber-950/30 dark:text-amber-400 dark:hover:bg-amber-900/40 dark:hover:text-amber-300"
                                     :aria-label="`Edit ${role.name}`"
                                     :data-test="`edit-role-${role.id}`"
                                 >
@@ -95,7 +95,7 @@ const confirmDelete = (role: RoleSummary) => {
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    class="bg-red-50 text-red-600 hover:text-red-800 hover:bg-red-100 dark:bg-red-950/30 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/40"
+                                    class="bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-800 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-900/40 dark:hover:text-red-300"
                                     :aria-label="`Delete ${role.name}`"
                                     :data-test="`delete-role-${role.id}`"
                                     @click="confirmDelete(role)"

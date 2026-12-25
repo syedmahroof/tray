@@ -193,7 +193,7 @@ const createRevision = () => {
     <Head :title="quotation.number" />
 
     <div class="flex flex-col space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <Link
                     :href="index()"
@@ -217,7 +217,7 @@ const createRevision = () => {
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <DropdownMenu v-if="canUpdate">
                     <DropdownMenuTrigger as-child>
                         <Button variant="outline">
@@ -323,7 +323,7 @@ const createRevision = () => {
                 </CardTitle>
             </CardHeader>
             <CardContent
-                class="grid gap-x-8 gap-y-2 pt-6 text-sm sm:grid-cols-2 lg:grid-cols-3"
+                class="grid grid-cols-1 gap-x-8 gap-y-2 pt-6 text-sm sm:grid-cols-2 lg:grid-cols-3"
             >
                 <div class="flex justify-between gap-4">
                     <span class="text-muted-foreground">Customer</span>

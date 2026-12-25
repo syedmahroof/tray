@@ -399,14 +399,14 @@ const getDateStatus = (dateStr: string) => {
                 />
             </svg>
         </div>
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <Heading
                 variant="small"
                 title="Visit Reports"
                 description="Track site visits, client meetings, and follow-ups"
             />
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Button variant="outline" as-child>
                     <a :href="exportUrl"><Download /> Export</a>
                 </Button>
@@ -573,13 +573,13 @@ const getDateStatus = (dateStr: string) => {
                     <!-- Custom Date Range -->
                     <div
                         v-if="dateFilter === 'custom'"
-                        class="flex h-9 items-center gap-1.5"
+                        class="flex min-h-9 flex-wrap items-center gap-1.5"
                     >
                         <CalendarDays class="h-4 w-4 text-[#16a34a]" />
                         <Input
                             v-model="startDate"
                             type="date"
-                            class="w-[150px]"
+                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
                             aria-label="Created from"
                             @change="updateFilters"
                         />
@@ -587,7 +587,7 @@ const getDateStatus = (dateStr: string) => {
                         <Input
                             v-model="endDate"
                             type="date"
-                            class="w-[150px]"
+                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
                             aria-label="Created to"
                             @change="updateFilters"
                         />
@@ -697,7 +697,7 @@ const getDateStatus = (dateStr: string) => {
                                         :key="entity.name"
                                         variant="outline"
                                         :class="[
-                                            'flex items-center gap-1 px-2 py-0.5 font-medium',
+                                            'flex flex-wrap items-center gap-1 px-2 py-0.5 font-medium',
                                             entity.colorClass,
                                         ]"
                                     >

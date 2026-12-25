@@ -173,12 +173,13 @@ class BuilderController extends Controller
      */
     public function show(Builder $builder): Response
     {
-        $builder->load(['country', 'state', 'district', 'location', 'route', 'assignee', 'builderContacts', 'projects', 'visitReports.user']);
+        $builder->load(['country', 'state', 'district', 'location', 'route', 'assignee', 'builderContacts', 'projects']);
 
         return Inertia::render('admin/builders/Show', [
             'builder' => $builder,
             'quotations' => $builder->quotations()->latest()
                 ->get(['id', 'number', 'version', 'status', 'total', 'quotation_date', 'created_at']),
+            'visitReports' => $builder->visitReports()->with('user')->orderByDesc('visit_date')->get(),
         ]);
     }
 
