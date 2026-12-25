@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Location;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +49,46 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * The details the customer, contact and builder create forms insist on.
+ *
+ * @return array<string, int|string>
+ */
+function mandatoryPartyDetails(): array
+{
+    $location = Location::factory()->create();
+
+    return [
+        'contact_person' => 'Ravi Kumar',
+        'phone' => '9847000000',
+        'email' => 'ravi@example.com',
+        'address' => 'MG Road, Kochi',
+        'state_id' => $location->district->state_id,
+        'district_id' => $location->district_id,
+        'location_id' => $location->id,
+        'assigned_to' => User::factory()->create()->id,
+    ];
+}
+
+/**
+ * The details the project create form insists on, besides its name, type and status.
+ *
+ * @return array<string, int|string>
+ */
+function mandatoryProjectDetails(): array
+{
+    $location = Location::factory()->create();
+
+    return [
+        'owner_name' => 'Ravi Kumar',
+        'owner_phone' => '9847000000',
+        'address' => 'MG Road, Kochi',
+        'expected_maturity' => '2027-06-30',
+        'assignee_id' => User::factory()->create()->id,
+        'state_id' => $location->district->state_id,
+        'district_id' => $location->district_id,
+        'location_id' => $location->id,
+    ];
 }

@@ -3,10 +3,31 @@
 namespace App\Support;
 
 use App\Models\Branch;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 class BranchFilter
 {
+    /**
+     * Narrow a listing query to the requested branch.
+     *
+     * The listed models are already scoped to the branches the user may see,
+     * so asking for any other branch simply matches nothing.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  EloquentBuilder<TModel>  $query
+     * @return EloquentBuilder<TModel>
+     */
+    public static function apply(EloquentBuilder $query, Request $request): EloquentBuilder
+    {
+        return $query->when(
+            $request->input('branch_id'),
+            fn (EloquentBuilder $q, $value) => $q->where($q->qualifyColumn('branch_id'), $value),
+        );
+    }
+
     /**
      * Resolve the branches a comparison should show.
      *

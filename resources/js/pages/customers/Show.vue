@@ -12,6 +12,7 @@ import {
     ReceiptText,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import AdditionalContactsCard from '@/components/AdditionalContactsCard.vue';
 import Heading from '@/components/Heading.vue';
 import OrdersCard from '@/components/OrdersCard.vue';
 import PhoneLink from '@/components/PhoneLink.vue';
@@ -130,7 +131,7 @@ const activeTab = useTabQuery(
                 </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="details">
+            <TabsContent value="details" class="space-y-6">
                 <Card>
                     <CardHeader
                         class="flex flex-row items-center gap-2 border-b pb-3"
@@ -219,6 +220,15 @@ const activeTab = useTabQuery(
                         </div>
                     </CardContent>
                 </Card>
+
+                <AdditionalContactsCard
+                    :contacts="customer.additional_contacts"
+                    :edit-href="
+                        permissions.includes('customers.update')
+                            ? edit.url(customer.id)
+                            : undefined
+                    "
+                />
             </TabsContent>
 
             <TabsContent value="enquiries">

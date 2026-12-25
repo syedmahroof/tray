@@ -15,6 +15,7 @@ use App\Models\Route;
 use App\Models\User;
 use App\Models\VisitReport;
 use App\Support\BranchAccess;
+use App\Support\BranchFilter;
 use App\Support\RouteLocationFilter;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\JsonResponse;
@@ -73,8 +74,10 @@ class ProjectController extends Controller
             'statuses' => Project::STATUSES,
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             ...RouteLocationFilter::options('projects'),
+            'branches' => BranchAccess::options(),
             'filters' => [
                 'search' => $search,
+                'branch_id' => $request->input('branch_id'),
                 'builder_id' => $builderId,
                 ...RouteLocationFilter::filters($request),
                 'project_category_id' => $categoryId,
@@ -169,6 +172,7 @@ class ProjectController extends Controller
         $search = trim((string) $request->input('search', ''));
 
         return Project::query()
+            ->pipe(fn ($query) => BranchFilter::apply($query, $request))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")

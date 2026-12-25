@@ -11,6 +11,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\VisitReport;
 use App\Support\BranchAccess;
+use App\Support\BranchFilter;
 use App\Support\RouteLocationFilter;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\RedirectResponse;
@@ -64,6 +65,7 @@ class VisitReportController extends Controller
         return Inertia::render('visit-reports/Index', [
             'visitReports' => VisitReport::query()
                 ->with(['user', 'projects', 'customers', 'contacts', 'builders'])
+                ->pipe(fn ($query) => BranchFilter::apply($query, $request))
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('visit_type', 'like', "%{$search}%")
@@ -91,8 +93,10 @@ class VisitReportController extends Controller
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             'projects' => Project::query()->orderBy('name')->get(['id', 'name']),
             ...RouteLocationFilter::options(self::LINKED_ENTITIES),
+            'branches' => BranchAccess::options(),
             'filters' => [
                 'search' => $search,
+                'branch_id' => $request->input('branch_id'),
                 'visit_type' => $visitType,
                 ...RouteLocationFilter::filters($request),
                 'user_id' => $userId,
@@ -118,6 +122,7 @@ class VisitReportController extends Controller
 
         $visitReports = VisitReport::query()
             ->with(['user', 'projects', 'customers', 'contacts', 'builders'])
+            ->pipe(fn ($query) => BranchFilter::apply($query, $request))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('visit_type', 'like', "%{$search}%")

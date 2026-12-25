@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import AdditionalContacts from '@/components/AdditionalContacts.vue';
 import Combobox from '@/components/Combobox.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -61,14 +62,14 @@ const userOptions = computed(() =>
         >
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
-                    <Label for="name">Name</Label>
+                    <Label for="name">Name *</Label>
                     <Input id="name" name="name" required autofocus />
                     <InputError :message="errors.name" />
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="phone">Phone</Label>
-                    <Input id="phone" name="phone" />
+                    <Label for="phone">Phone *</Label>
+                    <Input id="phone" name="phone" required />
                     <InputError :message="errors.phone" />
                 </div>
 
@@ -115,16 +116,23 @@ const userOptions = computed(() =>
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="address">Address</Label>
-                    <Input id="address" name="address" />
+                    <Label for="address">Address *</Label>
+                    <Input id="address" name="address" required />
                     <InputError :message="errors.address" />
                 </div>
             </div>
 
-            <LocationSelect :countries="countries" :routes="routes" />
+            <AdditionalContacts name="additional_contacts" :errors="errors" />
+
+            <LocationSelect
+                :countries="countries"
+                :routes="routes"
+                :errors="errors"
+                required
+            />
 
             <div class="grid gap-2">
-                <Label for="assigned_to">Assigned to</Label>
+                <Label for="assigned_to">Assigned to *</Label>
                 <Combobox
                     v-model="assignedTo"
                     name="assigned_to"
@@ -135,7 +143,7 @@ const userOptions = computed(() =>
             </div>
 
             <div v-if="branches.length > 0" class="grid gap-2">
-                <Label for="branch_id">Branch</Label>
+                <Label for="branch_id">Branch *</Label>
                 <Select name="branch_id">
                     <SelectTrigger class="w-full">
                         <SelectValue placeholder="Select a branch" />

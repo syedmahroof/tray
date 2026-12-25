@@ -11,10 +11,12 @@ use App\Models\Route;
 use App\Models\User;
 use App\Models\VisitReport;
 use App\Support\BranchAccess;
+use App\Support\BranchFilter;
 use App\Support\RouteLocationFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Facades\Excel;
@@ -39,6 +41,7 @@ class ContactController extends Controller
         return Inertia::render('contacts/Index', [
             'contacts' => Contact::query()
                 ->with(['contactType', 'assignee', 'creator', 'location:id,name', 'district:id,name'])
+                ->pipe(fn ($query) => BranchFilter::apply($query, $request))
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('name', 'like', "%{$search}%")
@@ -61,8 +64,10 @@ class ContactController extends Controller
             'contactTypes' => ContactType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             ...RouteLocationFilter::options('contacts'),
+            'branches' => BranchAccess::options(),
             'filters' => [
                 'search' => $search,
+                'branch_id' => $request->input('branch_id'),
                 'contact_type_id' => $contactTypeId,
                 ...RouteLocationFilter::filters($request),
                 'assigned_to' => $assignedTo,
@@ -96,6 +101,7 @@ class ContactController extends Controller
 
         $contacts = Contact::query()
             ->with(['contactType', 'assignee', 'creator'])
+            ->pipe(fn ($query) => BranchFilter::apply($query, $request))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -153,10 +159,15 @@ class ContactController extends Controller
      */
     public function store(SaveContactRequest $request): RedirectResponse|JsonResponse
     {
-        $contact = Contact::create([
-            ...$request->validated(),
-            'created_by' => $request->user()->id,
-        ]);
+        $contact = DB::transaction(function () use ($request): Contact {
+            $contact = Contact::create([
+                ...$request->safe()->except('additional_contacts'),
+                'created_by' => $request->user()->id,
+            ]);
+            $contact->replaceAdditionalContacts($request->additionalContacts());
+
+            return $contact;
+        });
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -175,7 +186,7 @@ class ContactController extends Controller
      */
     public function show(Contact $contact): Response
     {
-        $contact->load(['contactType', 'country', 'state', 'district', 'location', 'route', 'assignee', 'creator', 'branch']);
+        $contact->load(['contactType', 'country', 'state', 'district', 'location', 'route', 'assignee', 'creator', 'branch', 'additionalContacts']);
 
         return Inertia::render('contacts/Show', [
             'contact' => $contact,
@@ -195,7 +206,7 @@ class ContactController extends Controller
     public function edit(Contact $contact): Response
     {
         return Inertia::render('contacts/Edit', [
-            'contact' => $contact,
+            'contact' => $contact->load('additionalContacts'),
             'contactTypes' => ContactType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'countries' => Country::query()->orderBy('name')->get(['id', 'name', 'code']),
             'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
@@ -209,7 +220,10 @@ class ContactController extends Controller
      */
     public function update(SaveContactRequest $request, Contact $contact): RedirectResponse
     {
-        $contact->update($request->validated());
+        DB::transaction(function () use ($request, $contact): void {
+            $contact->update($request->safe()->except('additional_contacts'));
+            $contact->replaceAdditionalContacts($request->additionalContacts());
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Contact updated.')]);
 

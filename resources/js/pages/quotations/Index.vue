@@ -19,6 +19,7 @@ import {
 } from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
+import BranchFilter from '@/components/BranchFilter.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
 import QuotationStatusBadge from '@/components/QuotationStatusBadge.vue';
@@ -93,7 +94,9 @@ const props = defineProps<{
         sent: number;
         accepted: number;
     };
+    branches: NamedOption[];
     filters: Filters & {
+        branch_id?: string | number;
         status?: string;
         created_by?: string | number;
     };
@@ -106,6 +109,9 @@ defineOptions({
 });
 
 const search = ref(props.filters.search ?? '');
+const branchId = ref(
+    props.filters.branch_id ? String(props.filters.branch_id) : 'all',
+);
 const status = ref(props.filters.status ?? 'all');
 const createdBy = ref(
     props.filters.created_by ? String(props.filters.created_by) : 'all',
@@ -116,6 +122,7 @@ const updateFilters = () => {
         window.location.pathname,
         {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             status: status.value !== 'all' ? status.value : undefined,
             created_by: createdBy.value !== 'all' ? createdBy.value : undefined,
         },
@@ -125,12 +132,14 @@ const updateFilters = () => {
 
 const hasActiveFilters = computed(
     () =>
+        branchId.value !== 'all' ||
         search.value !== '' ||
         status.value !== 'all' ||
         createdBy.value !== 'all',
 );
 
 const clearFilters = () => {
+    branchId.value = 'all';
     search.value = '';
     status.value = 'all';
     createdBy.value = 'all';
@@ -143,6 +152,7 @@ const exportUrl = computed(() =>
     exportMethod.url({
         query: {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             status: status.value !== 'all' ? status.value : undefined,
             created_by: createdBy.value !== 'all' ? createdBy.value : undefined,
         },
@@ -320,6 +330,12 @@ const sendEmail = () => {
                             </SelectItem>
                         </SelectContent>
                     </Select>
+
+                    <BranchFilter
+                        v-model="branchId"
+                        :branches="branches"
+                        @change="updateFilters"
+                    />
 
                     <Button
                         v-if="hasActiveFilters"

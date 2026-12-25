@@ -434,7 +434,7 @@ test('purchase order backgrounds are independent and render on purchase document
     $data = OrderDocument::for($purchase, 'localhost');
     expect($data['background'])->toBe($disk->path($background))
         ->and(OrderDocument::for($sale, 'localhost')['background'])->toBeNull();
-    $html = view('orders.pdf', $data)->render();
+    $html = view('orders.purchase-order-pdf', $data)->render();
     expect($html)->toContain('class="background"')->not->toContain('class="header"', $disk->path($quotation));
     expect(OrderDocument::render($purchase, 'localhost')->output())->toStartWith('%PDF');
     $disk->delete($background);

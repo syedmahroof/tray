@@ -20,6 +20,7 @@ test('contact creation and update creates audit log entries', function () {
     // 1. Create Contact
     $this->actingAs($user)
         ->post(route('contacts.store'), [
+            ...mandatoryPartyDetails(),
             'contact_type_id' => $contactType->id,
             'name' => 'John Doe',
             'phone' => '1234567890',

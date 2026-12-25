@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Concerns\ValidatesAdditionalContacts;
 use App\Models\Supplier;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Rule;
 
 class SaveSupplierRequest extends FormRequest
 {
+    use ValidatesAdditionalContacts;
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -28,6 +31,7 @@ class SaveSupplierRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:255'],
             'gst_number' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:1000'],
+            ...$this->additionalContactRules(),
         ];
     }
 }

@@ -5,6 +5,7 @@ use App\Models\Branch;
 use App\Models\Builder;
 use App\Models\Country;
 use App\Models\District;
+use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Project;
@@ -23,7 +24,9 @@ test('an admin can create a builder with a cascading location select', function 
     $admin->assignRole('Admin');
     $country = Country::factory()->create(['name' => 'India']);
     $state = State::factory()->create(['country_id' => $country->id, 'name' => 'Karnataka']);
-    District::factory()->create(['state_id' => $state->id, 'name' => 'Bengaluru Urban']);
+    $district = District::factory()->create(['state_id' => $state->id, 'name' => 'Bengaluru Urban']);
+    Location::factory()->create(['district_id' => $district->id, 'name' => 'Whitefield']);
+    User::factory()->create(['name' => 'Asha Menon']);
     $this->actingAs($admin);
 
     $page = visit('/builders');
@@ -31,6 +34,10 @@ test('an admin can create a builder with a cascading location select', function 
 
     $page->click('New builder')->assertSee('New builder');
     $page->fill('name', 'Acme Developers');
+    $page->fill('contact_person', 'Ravi Kumar');
+    $page->fill('phone', '9847000000');
+    $page->fill('email', 'ravi@example.com');
+    $page->fill('address', 'MG Road, Bengaluru');
 
     // The country picker defaults to India, so only state and district are chosen.
     $page->assertSee('India');
@@ -40,6 +47,9 @@ test('an admin can create a builder with a cascading location select', function 
 
     $page->click('Select a district');
     $page->click('Bengaluru Urban');
+
+    $page->click('Select a location')->wait(0.5)->click('Whitefield')->wait(0.5);
+    $page->click('Select a user')->wait(0.5)->click('Asha Menon')->wait(0.5);
 
     $page->select('branch_id', 'Head Office');
 
@@ -59,6 +69,11 @@ test('an admin can create a project through the UI', function () {
     $admin->assignRole('Admin');
     Builder::factory()->create(['branch_id' => $branch->id, 'name' => 'Acme Developers']);
     ProjectCategory::factory()->create(['name' => 'Residential']);
+    $country = Country::factory()->create(['name' => 'India', 'code' => 'IN']);
+    $state = State::factory()->create(['country_id' => $country->id, 'name' => 'Kerala']);
+    $district = District::factory()->create(['state_id' => $state->id, 'name' => 'Ernakulam']);
+    Location::factory()->create(['district_id' => $district->id, 'name' => 'Kakkanad']);
+    User::factory()->create(['name' => 'Asha Menon']);
     $this->actingAs($admin);
 
     $page = visit('/projects');
@@ -72,6 +87,15 @@ test('an admin can create a project through the UI', function () {
 
     $page->click('Select a category');
     $page->click('Residential');
+
+    $page->click('Select an assignee...')->wait(0.5)->click('Asha Menon')->wait(0.5);
+    $page->fill('expected_maturity', '2027-06-30');
+    $page->fill('owner_name', 'Ravi Kumar');
+    $page->fill('owner_phone', '9847000000');
+    $page->fill('address', 'MG Road, Kochi');
+    $page->click('Select a state')->wait(0.5)->click('Kerala')->wait(0.5);
+    $page->click('Select a district')->wait(0.5)->click('Ernakulam')->wait(0.5);
+    $page->click('Select a location')->wait(0.5)->click('Kakkanad')->wait(0.5);
 
     $page->select('branch_id', 'Head Office');
 

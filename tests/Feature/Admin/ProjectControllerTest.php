@@ -34,6 +34,7 @@ test('managers can create, update, and delete a project within their own branch'
 
     $this->actingAs($manager)
         ->post(route('projects.store'), [
+            ...mandatoryProjectDetails(),
             'builder_id' => $builder->id,
             'project_category_id' => $category->id,
             'name' => 'Skyline Residency',
@@ -107,6 +108,7 @@ test('a project can be created with linked products', function () {
 
     $this->actingAs($manager)
         ->post(route('projects.store'), [
+            ...mandatoryProjectDetails(),
             'project_category_id' => $category->id,
             'name' => 'Product Linked Project',
             'status' => 'planning',
@@ -213,6 +215,7 @@ test('a project can be created without a builder', function () {
 
     $this->actingAs($manager)
         ->post(route('projects.store'), [
+            ...mandatoryProjectDetails(),
             'project_category_id' => $category->id,
             'name' => 'Builderless Project',
             'status' => 'planning',
@@ -233,6 +236,7 @@ test('project contacts require a name', function () {
 
     $this->actingAs($manager)
         ->post(route('projects.store'), [
+            ...mandatoryProjectDetails(),
             'builder_id' => $builder->id,
             'project_category_id' => $category->id,
             'name' => 'Skyline Residency',
@@ -274,6 +278,7 @@ test('project status must be one of the allowed values', function () {
 
     $this->actingAs($manager)
         ->post(route('projects.store'), [
+            ...mandatoryProjectDetails(),
             'builder_id' => $builder->id,
             'project_category_id' => $category->id,
             'name' => 'Skyline Residency',

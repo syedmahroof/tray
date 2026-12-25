@@ -2,6 +2,7 @@
 import { Form, Head, usePage } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import AdditionalContacts from '@/components/AdditionalContacts.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -200,7 +201,10 @@ const dialogAction = computed(() =>
         :open="supplierInDialog !== null"
         @update:open="(open) => !open && (supplierInDialog = null)"
     >
-        <DialogContent v-if="supplierInDialog !== null" class="sm:max-w-lg">
+        <DialogContent
+            v-if="supplierInDialog !== null"
+            class="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"
+        >
             <Form
                 :key="editing?.id ?? 'new'"
                 :action="dialogAction"
@@ -279,6 +283,12 @@ const dialogAction = computed(() =>
                     />
                     <InputError :message="errors.address" />
                 </div>
+
+                <AdditionalContacts
+                    name="additional_contacts"
+                    :errors="errors"
+                    :initial="editing?.additional_contacts"
+                />
 
                 <Label
                     for="supplier-active"

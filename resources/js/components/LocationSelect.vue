@@ -31,10 +31,15 @@ const props = withDefaults(
         initialLocationId?: number | null;
         initialRouteId?: number | null;
         hideCountry?: boolean;
+        /** Marks the state, district and location as mandatory. */
+        required?: boolean;
+        errors?: Record<string, string>;
     }>(),
     {
         routes: () => [],
         hideCountry: false,
+        required: false,
+        errors: () => ({}),
     },
 );
 
@@ -334,7 +339,7 @@ const submitCreate = () => {
                 />
             </div>
             <div class="grid gap-2">
-                <Label for="state_id">State</Label>
+                <Label for="state_id">State{{ required ? ' *' : '' }}</Label>
                 <Combobox
                     v-model="stateId"
                     name="state_id"
@@ -344,9 +349,12 @@ const submitCreate = () => {
                     :create-label="createLabelFor('state')"
                     @create="openCreate('state', $event)"
                 />
+                <InputError :message="errors.state_id" />
             </div>
             <div class="grid gap-2">
-                <Label for="district_id">District</Label>
+                <Label for="district_id"
+                    >District{{ required ? ' *' : '' }}</Label
+                >
                 <Combobox
                     v-model="districtId"
                     name="district_id"
@@ -356,9 +364,12 @@ const submitCreate = () => {
                     :create-label="createLabelFor('district')"
                     @create="openCreate('district', $event)"
                 />
+                <InputError :message="errors.district_id" />
             </div>
             <div class="grid gap-2">
-                <Label for="location_id">Location</Label>
+                <Label for="location_id"
+                    >Location{{ required ? ' *' : '' }}</Label
+                >
                 <Combobox
                     v-model="locationId"
                     name="location_id"
@@ -369,6 +380,7 @@ const submitCreate = () => {
                     :create-label="createLabelFor('location')"
                     @create="openCreate('location', $event)"
                 />
+                <InputError :message="errors.location_id" />
             </div>
             <div class="grid gap-2">
                 <Label for="route_id">Route</Label>

@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
+import BranchFilter from '@/components/BranchFilter.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
 import StatCard from '@/components/StatCard.vue';
@@ -51,7 +52,9 @@ const props = defineProps<{
     enquiries: Paginated<EnquiryListItem>;
     statusCounts: EnquiryStatusCount[];
     users: NamedOption[];
+    branches: NamedOption[];
     filters: Filters & {
+        branch_id?: string | number;
         assigned_to?: string | number;
     };
 }>();
@@ -63,6 +66,9 @@ defineOptions({
 });
 
 const search = ref(props.filters.search ?? '');
+const branchId = ref(
+    props.filters.branch_id ? String(props.filters.branch_id) : 'all',
+);
 const assignedTo = ref(
     props.filters.assigned_to ? String(props.filters.assigned_to) : 'all',
 );
@@ -72,6 +78,7 @@ const updateFilters = () => {
         window.location.pathname,
         {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             assigned_to:
                 assignedTo.value !== 'all' ? assignedTo.value : undefined,
         },
@@ -84,10 +91,14 @@ const updateFilters = () => {
 };
 
 const hasActiveFilters = computed(
-    () => search.value !== '' || assignedTo.value !== 'all',
+    () =>
+        branchId.value !== 'all' ||
+        search.value !== '' ||
+        assignedTo.value !== 'all',
 );
 
 const clearFilters = () => {
+    branchId.value = 'all';
     search.value = '';
     assignedTo.value = 'all';
     updateFilters();
@@ -209,6 +220,12 @@ const confirmDelete = (enquiry: EnquiryListItem) => {
                             </SelectItem>
                         </SelectContent>
                     </Select>
+
+                    <BranchFilter
+                        v-model="branchId"
+                        :branches="branches"
+                        @change="updateFilters"
+                    />
 
                     <!-- Clear Filters -->
                     <Button

@@ -19,6 +19,7 @@ import {
 } from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
+import BranchFilter from '@/components/BranchFilter.vue';
 import ClippedText from '@/components/ClippedText.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
@@ -88,7 +89,9 @@ const props = defineProps<{
         ongoing: number;
         completed: number;
     };
+    branches: NamedOption[];
     filters: Filters & {
+        branch_id?: string | number;
         builder_id?: string | number;
         project_category_id?: string | number;
         status?: string;
@@ -113,6 +116,9 @@ defineOptions({
 });
 
 const search = ref(props.filters.search ?? '');
+const branchId = ref(
+    props.filters.branch_id ? String(props.filters.branch_id) : 'all',
+);
 const builderId = ref(
     props.filters.builder_id ? String(props.filters.builder_id) : 'all',
 );
@@ -143,6 +149,7 @@ const updateFilters = () => {
         window.location.pathname,
         {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             builder_id: builderId.value !== 'all' ? builderId.value : undefined,
             project_category_id:
                 categoryId.value !== 'all' ? categoryId.value : undefined,
@@ -177,6 +184,7 @@ const selectProduct = (product: ProductPickerOption | null) => {
 
 const hasActiveFilters = computed(
     () =>
+        branchId.value !== 'all' ||
         search.value !== '' ||
         builderId.value !== 'all' ||
         categoryId.value !== 'all' ||
@@ -191,6 +199,7 @@ const hasActiveFilters = computed(
 );
 
 const clearFilters = () => {
+    branchId.value = 'all';
     search.value = '';
     builderId.value = 'all';
     categoryId.value = 'all';
@@ -212,6 +221,7 @@ const exportUrl = computed(() =>
     exportMethod.url({
         query: {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             builder_id: builderId.value !== 'all' ? builderId.value : undefined,
             project_category_id:
                 categoryId.value !== 'all' ? categoryId.value : undefined,
@@ -424,6 +434,12 @@ const confirmDelete = (project: ProjectListItem) => {
                             <X class="h-4 w-4" />
                         </Button>
                     </div>
+
+                    <BranchFilter
+                        v-model="branchId"
+                        :branches="branches"
+                        @change="updateFilters"
+                    />
 
                     <RouteLocationFilters
                         v-model="place"

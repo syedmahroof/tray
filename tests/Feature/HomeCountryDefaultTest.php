@@ -36,6 +36,7 @@ test('a project created from the form, which hides the country, is placed in ind
 
     $this->actingAs($manager)
         ->post(route('projects.store'), [
+            ...mandatoryProjectDetails(),
             'project_category_id' => ProjectCategory::factory()->create()->id,
             'name' => 'Riverside Towers',
             'status' => 'planning',

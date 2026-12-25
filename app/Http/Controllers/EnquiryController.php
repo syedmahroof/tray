@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\BranchAccess;
+use App\Support\BranchFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ class EnquiryController extends Controller
         return Inertia::render('enquiries/Index', [
             'enquiries' => Enquiry::query()
                 ->with(['customer', 'contact', 'project', 'product', 'assignee'])
+                ->pipe(fn ($query) => BranchFilter::apply($query, $request))
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('status', 'like', "%{$search}%")
@@ -46,8 +48,10 @@ class EnquiryController extends Controller
                 ->withQueryString(),
             'statusCounts' => $this->statusCounts(),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'branches' => BranchAccess::options(),
             'filters' => [
                 'search' => $search,
+                'branch_id' => $request->input('branch_id'),
                 'assigned_to' => $assignedTo,
             ],
         ]);

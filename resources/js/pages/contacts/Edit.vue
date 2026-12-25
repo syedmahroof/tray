@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import AdditionalContacts from '@/components/AdditionalContacts.vue';
 import Combobox from '@/components/Combobox.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -140,6 +141,12 @@ const userOptions = computed(() =>
                         />
                         <InputError :message="errors.address" />
                     </div>
+
+                    <AdditionalContacts
+                        name="additional_contacts"
+                        :errors="errors"
+                        :initial="contact.additional_contacts"
+                    />
 
                     <LocationSelect
                         :countries="countries"

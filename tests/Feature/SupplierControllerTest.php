@@ -87,3 +87,34 @@ test('a supplier with purchase orders cannot be deleted', function () {
 
     expect($unused->fresh())->toBeNull();
 });
+
+test('a supplier keeps additional contacts, replaced on update and removed with it', function () {
+    $this->actingAs($this->manager)->post(route('suppliers.store'), [
+        'name' => 'Main Party',
+        'additional_contacts' => [
+            ['name' => 'Ravi', 'role' => 'Purchase Manager', 'phone' => '9847000001', 'email' => 'ravi@example.com'],
+            ['name' => 'Anu', 'phone' => '9847000002'],
+        ],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $supplier = Supplier::query()->withoutGlobalScopes()->where('name', 'Main Party')->sole();
+    expect($supplier->additionalContacts()->orderBy('id')->pluck('phone', 'name')->all())
+        ->toBe(['Ravi' => '9847000001', 'Anu' => '9847000002']);
+
+    $this->get(route('suppliers.index'))
+        ->assertInertia(fn ($page) => $page->has('suppliers.data.0.additional_contacts', 2));
+
+    $this->put(route('suppliers.update', $supplier), [
+        'name' => 'Main Party',
+        'additional_contacts' => [['name' => 'Meera', 'phone' => '9847000003']],
+    ])->assertSessionHasNoErrors();
+    expect($supplier->additionalContacts()->pluck('name')->all())->toBe(['Meera']);
+
+    $this->put(route('suppliers.update', $supplier), [
+        'name' => 'Main Party',
+        'additional_contacts' => [['phone' => '9847000004']],
+    ])->assertSessionHasErrors('additional_contacts.0.name');
+
+    $this->delete(route('suppliers.destroy', $supplier))->assertRedirect();
+    $this->assertDatabaseEmpty('contact_people');
+});

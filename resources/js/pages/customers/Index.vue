@@ -1,12 +1,25 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Eye, Pencil, Plus, Search, Trash2, X } from '@lucide/vue';
+import {
+    CalendarDays,
+    Eye,
+    Pencil,
+    Plus,
+    Search,
+    Trash2,
+    UserRoundCheck,
+    UserRoundX,
+    Users,
+    X,
+} from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
+import BranchFilter from '@/components/BranchFilter.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
 import PhoneLink from '@/components/PhoneLink.vue';
 import RouteLocationFilters from '@/components/RouteLocationFilters.vue';
+import StatCard from '@/components/StatCard.vue';
 import TablePagination from '@/components/TablePagination.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -47,7 +60,16 @@ const props = defineProps<{
     locations: LocationWithDistrict[];
     routes: Route[];
     users: NamedOption[];
+    branches: NamedOption[];
+    /** Counts of the records the signed-in user may see. */
+    stats: {
+        total: number;
+        assigned: number;
+        unassigned: number;
+        newThisMonth: number;
+    };
     filters: Filters & {
+        branch_id?: string | number;
         assigned_to?: string | number;
         country_id?: string | number;
         state_id?: string | number;
@@ -64,6 +86,9 @@ defineOptions({
 });
 
 const search = ref(props.filters.search ?? '');
+const branchId = ref(
+    props.filters.branch_id ? String(props.filters.branch_id) : 'all',
+);
 const assignedTo = ref(
     props.filters.assigned_to ? String(props.filters.assigned_to) : 'all',
 );
@@ -75,6 +100,7 @@ const updateFilters = () => {
         window.location.pathname,
         {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             assigned_to:
                 assignedTo.value !== 'all' ? assignedTo.value : undefined,
             ...placeQuery.value,
@@ -89,12 +115,14 @@ const updateFilters = () => {
 
 const hasActiveFilters = computed(
     () =>
+        branchId.value !== 'all' ||
         search.value !== '' ||
         assignedTo.value !== 'all' ||
         placeIsActive.value,
 );
 
 const clearFilters = () => {
+    branchId.value = 'all';
     search.value = '';
     assignedTo.value = 'all';
     resetPlace();
@@ -126,6 +154,34 @@ const confirmDelete = (customer: CustomerListItem) => {
             <Button as-child>
                 <Link :href="create()"><Plus /> New customer</Link>
             </Button>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+                label="Total Customers"
+                :value="stats.total"
+                :icon="Users"
+                color="#2563eb"
+            />
+            <StatCard
+                label="Assigned"
+                :value="stats.assigned"
+                :icon="UserRoundCheck"
+                color="#db2777"
+            />
+            <StatCard
+                label="Unassigned"
+                :value="stats.unassigned"
+                :icon="UserRoundX"
+                color="#ea580c"
+            />
+            <StatCard
+                label="New This Month"
+                :value="stats.newThisMonth"
+                :icon="CalendarDays"
+                color="#16a34a"
+            />
         </div>
 
         <Card>
@@ -165,6 +221,12 @@ const confirmDelete = (customer: CustomerListItem) => {
                             </SelectItem>
                         </SelectContent>
                     </Select>
+
+                    <BranchFilter
+                        v-model="branchId"
+                        :branches="branches"
+                        @change="updateFilters"
+                    />
 
                     <RouteLocationFilters
                         v-model="place"

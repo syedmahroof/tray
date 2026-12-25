@@ -15,15 +15,10 @@
     $lines ??= \App\Support\OrderDocument::lines($order);
     $details ??= \App\Support\OrderDocument::details($order);
 
-    $isSale = $order->type === 'sale';
-    $docTitle = $isSale ? 'SALES ORDER' : 'PURCHASE ORDER';
-
-    // The other side of the order: who we sell to, or who we buy from.
-    $party = $isSale ? $order->customer : $order->supplier;
+    $party = $order->supplier;
     $partyLines = preg_split('/\R/u', (string) $party?->address, -1, PREG_SPLIT_NO_EMPTY);
-    $partyState = $isSale ? $order->customer?->state?->name : null;
     $partyGstin = $order->gstin ?: $party?->gst_number;
-    $partyContact = $isSale ? null : $order->supplier?->contact_person;
+    $partyContact = $order->supplier?->contact_person;
 
     $terms = preg_split('/\R/u', (string) $order->terms, -1, PREG_SPLIT_NO_EMPTY);
     // "Payment : 30 days" prints as a label and value, so the colons line up down the list.
@@ -37,22 +32,11 @@
 
     $companyName = $company['name'] ?? config('app.name');
     $companyPhones = implode(', ', array_filter([$company['phone'] ?? null, $company['mobile'] ?? null]));
-    $bank = $company['bank'] ?? [];
-    // A purchase order goes to the supplier, who has no use for our bank account.
-    $hasBank = $isSale && filled($bank['name'] ?? null);
-    $bankRows = array_filter([
-        'Account Name' => $companyName,
-        'Bank' => $bank['name'] ?? null,
-        'Account No.' => $bank['account'] ?? null,
-        'RTGS/NEFT IFSC' => $bank['ifsc'] ?? null,
-        'Branch' => $bank['branch'] ?? null,
-    ], 'filled');
 
     $money = fn (float $value): string => '₹ '.\Illuminate\Support\Number::format($value, 2, locale: 'en_IN');
     $plain = fn (float $value): string => \Illuminate\Support\Number::format($value, 2, locale: 'en_IN');
     $quantity = fn (float $value): string => rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.') ?: '0';
     $percent = fn (float $value): string => rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') ?: '0';
-    $date = fn (?\Carbon\CarbonInterface $value): string => $value?->format('d M Y') ?? '';
 
     $taxable = round((float) $order->subtotal - (float) $order->discount, 2);
     $taxLines = \App\Support\OrderDocument::taxLines($order);
@@ -70,10 +54,10 @@
     // A short order keeps its items box open down the page, so the totals and
     // terms sit low instead of riding up under the first line.
     $pageBody = 1123 - $headerSpace - ($footerHeight + 34 + $footerLift);
-    $descriptionColumns = $isSale ? 62 : 36;
+    $descriptionColumns = 36;
     $lineHeight = fn (array $line): int => 16 + 11 * max(0, (int) ceil(mb_strlen((string) $line['description']) / $descriptionColumns) - 1);
     $closingRows = max(count($terms), count(preg_split('/\R/u', (string) $order->notes, -1, PREG_SPLIT_NO_EMPTY)));
-    $closingHeight = ($hasBank ? 150 : 115) + ($closingRows > 0 ? 30 + 10 * $closingRows : 0) + 65;
+    $closingHeight = 115 + ($closingRows > 0 ? 30 + 10 * $closingRows : 0) + 65;
     $partiesHeight = 175 + 12 * max(0, count($details) - 4);
     $itemsFiller = ($fillItems ?? true) === false ? 0 : max(0, $pageBody - $partiesHeight - $closingHeight - collect($lines)->sum($lineHeight) - 40);
 @endphp
@@ -109,10 +93,6 @@
         .footer .page:after { content: "Page " counter(page); }
 
         .doc-title { font-size: 15px; font-weight: bold; color: #1f3a5f; letter-spacing: 3px; }
-        .meta { width: auto; margin-left: auto; }
-        .meta td { font-size: 8.5px; white-space: nowrap; vertical-align: bottom; }
-        .meta .k { color: #6b7280; padding: 0 4px 0 14px; }
-        .meta .v { font-weight: bold; }
 
         .parties { margin-top: 8px; }
         .parties td.label, .parties td.body { border: 1px solid #d8dde5; }
@@ -141,11 +121,6 @@
         .totals .k { color: #4b5563; }
         .totals .v { text-align: right; font-weight: bold; white-space: nowrap; }
         .totals .grand td { background: #1f3a5f; color: #ffffff; font-size: 11px; font-weight: bold; padding: 5px 8px; }
-
-        .summary td.bank { border: 1px solid #d8dde5; padding: 0; }
-        .summary td.bank .label { background: #f3f5f8; border-bottom: 1px solid #d8dde5; padding: 3px 8px; font-size: 7.5px; font-weight: bold; color: #1f3a5f; letter-spacing: 0.8px; text-transform: uppercase; }
-        .summary td.bank .body { padding: 4px 8px; }
-        .summary td.bank .kv td { padding: 0.5px 0; }
 
         .notes-terms { margin-top: 8px; }
         .notes-terms td.label, .notes-terms td.body { border: 1px solid #d8dde5; }
@@ -239,36 +214,20 @@
         </table>
     </div>
 
-    <table>
-        <tr>
-            <td style="width: 35%; vertical-align: bottom;">
-                <div class="doc-title">{{ $docTitle }}</div>
-            </td>
-            <td style="width: 65%; vertical-align: bottom;">
-                <table class="meta">
-                    <tr>
-                        <td class="k">{{ $isSale ? 'Order No' : 'PO No' }}</td>
-                        <td class="v">{{ $order->number }}</td>
-                        <td class="k">{{ $isSale ? 'Order Date' : 'PO Date' }}</td>
-                        <td class="v">{{ $date($order->order_date) }}</td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
-    </table>
+    <div class="doc-title">PURCHASE ORDER</div>
 
     {{-- One row of cells, so both boxes stretch to the taller one. --}}
     <table class="parties">
         <tr>
-            <td class="label" style="width: 54%;">{{ $isSale ? 'Bill To' : 'Supplier' }}</td>
+            <td class="label" style="width: 54%;">Supplier</td>
             <td class="gap"></td>
             <td class="label" style="width: 44%;">Order Details</td>
         </tr>
         <tr>
             <td class="body">
                 <div class="name">M/s {{ $party?->name ?? '—' }}</div>
-                @if ($partyLines !== [] || $partyState)
-                    <div>{{ implode(', ', array_filter([...$partyLines, $partyState ? $partyState.', India' : null])) }}</div>
+                @if ($partyLines !== [])
+                    <div>{{ implode(', ', $partyLines) }}</div>
                 @endif
                 @if ($partyGstin)
                     <div><span class="muted">GSTIN:</span> <span class="strong">{{ $partyGstin }}</span></div>
@@ -304,16 +263,14 @@
     <table class="items">
         <thead>
             <tr>
-                <th style="width: {{ $isSale ? 4 : 5 }}%;">{{ $isSale ? '#' : 'Sl No' }}</th>
-                <th class="left" style="width: {{ $isSale ? 53 : 31 }}%;">Product Name</th>
-                <th style="width: 9%;">{{ $isSale ? 'HSN Code' : 'HSN' }}</th>
+                <th style="width: 5%;">Sl No</th>
+                <th class="left" style="width: 31%;">Product Name</th>
+                <th style="width: 9%;">HSN</th>
                 <th style="width: 6%;">Qty</th>
                 <th style="width: 6%;">Unit</th>
-                <th style="width: {{ $isSale ? 10 : 11 }}%;">{{ $isSale ? 'Price' : 'MRP/Cost' }}</th>
-                @unless ($isSale)
-                    <th style="width: 9%;">Disc/Add</th>
-                    <th style="width: 11%;">Net Rate</th>
-                @endunless
+                <th style="width: 11%;">MRP/Cost</th>
+                <th style="width: 9%;">Disc/Add</th>
+                <th style="width: 11%;">Net Rate</th>
                 <th style="width: 12%;">Amount</th>
             </tr>
         </thead>
@@ -326,57 +283,38 @@
                     <td class="center">{{ $quantity($line['quantity']) }}</td>
                     <td class="center">{{ strtoupper($line['unit']) }}</td>
                     <td class="right">
-                        @if (! $isSale && $line['price_basis'])
+                        @if ($line['price_basis'])
                             <span class="muted">{{ strtoupper($line['price_basis']) }}</span>
                         @endif
-                        {{ $plain($isSale ? $line['net_rate'] : $line['base_rate']) }}
+                        {{ $plain($line['base_rate']) }}
                     </td>
-                    @unless ($isSale)
-                        <td class="center">
-                            @if ($line['adjustment'] !== 0.0)
-                                {{ $line['adjustment'] > 0 ? '+' : '' }}{{ $percent($line['adjustment']) }}%
-                            @else
-                                &mdash;
-                            @endif
-                        </td>
-                        <td class="right">{{ $plain($line['net_rate']) }}</td>
-                    @endunless
+                    <td class="center">
+                        @if ($line['adjustment'] !== 0.0)
+                            {{ $line['adjustment'] > 0 ? '+' : '' }}{{ $percent($line['adjustment']) }}%
+                        @else
+                            &mdash;
+                        @endif
+                    </td>
+                    <td class="right">{{ $plain($line['net_rate']) }}</td>
                     <td class="right strong">{{ $plain($line['net_amount']) }}</td>
                 </tr>
             @endforeach
             @if ($itemsFiller > 0)
                 <tr class="filler">
-                    <td colspan="{{ $isSale ? 7 : 9 }}" style="height: {{ $itemsFiller }}px;"></td>
+                    <td colspan="9" style="height: {{ $itemsFiller }}px;"></td>
                 </tr>
             @endif
         </tbody>
     </table>
 
-    {{-- One row of cells, so the bank box stretches to the height of the totals beside it. --}}
     <table class="summary" style="page-break-inside: avoid;">
         <tr>
-            @if ($hasBank)
-                <td class="bank" style="width: 55%;">
-                    <div class="label">Bank Details</div>
-                    <div class="body">
-                        <table class="kv">
-                            @foreach ($bankRows as $label => $value)
-                                <tr>
-                                    <td class="k">{{ $label }}</td>
-                                    <td class="v">{{ $value }}</td>
-                                </tr>
-                            @endforeach
-                        </table>
-                    </div>
-                </td>
-            @else
-                <td style="width: 55%;">
-                    <div class="words">
-                        <div class="k">Amount in words</div>
-                        <div class="v">{{ $inWords }}</div>
-                    </div>
-                </td>
-            @endif
+            <td style="width: 55%;">
+                <div class="words">
+                    <div class="k">Amount in words</div>
+                    <div class="v">{{ $inWords }}</div>
+                </div>
+            </td>
             <td style="width: 2%;"></td>
             <td style="width: 43%;">
                 <table class="totals">
@@ -405,11 +343,6 @@
             </td>
         </tr>
     </table>
-    @if ($hasBank)
-        <div class="words" style="margin-top: 6px; margin-bottom: 0;">
-            <span class="k">Amount in words:</span> <span class="v">{{ $inWords }}</span>
-        </div>
-    @endif
 
     {{-- Terms and notes share a row of boxes, each taking the full width when alone. --}}
     @php

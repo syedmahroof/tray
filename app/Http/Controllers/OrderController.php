@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Support\BranchAccess;
+use App\Support\BranchFilter;
 use App\Support\OrderDocument;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\JsonResponse;
@@ -45,6 +46,7 @@ class OrderController extends Controller
         return Inertia::render('orders/Index', [
             'orderType' => $type,
             'orders' => Order::query()->where('type', $type)->with(['customer', 'supplier', 'creator'])
+                ->pipe(fn ($query) => BranchFilter::apply($query, $request))
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($subquery) use ($search) {
                         $subquery->where('number', 'like', "%{$search}%")
@@ -60,7 +62,8 @@ class OrderController extends Controller
                 ...array_fill_keys(Order::statusesFor($type), 0),
                 ...$statusCounts->map(fn ($count): int => (int) $count)->all(),
             ],
-            'filters' => ['search' => $search, 'status' => $status],
+            'branches' => BranchAccess::options(),
+            'filters' => ['search' => $search, 'branch_id' => $request->input('branch_id'), 'status' => $status],
         ]);
     }
 

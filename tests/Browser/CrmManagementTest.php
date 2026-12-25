@@ -5,10 +5,14 @@ use App\Models\Brand;
 use App\Models\Builder;
 use App\Models\Contact;
 use App\Models\ContactType;
+use App\Models\Country;
+use App\Models\District;
+use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Models\State;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 
@@ -21,6 +25,11 @@ test('an admin can create a contact and add a note, reminder, and visit report',
     $admin = User::factory()->create();
     $admin->assignRole('Admin');
     ContactType::factory()->create(['name' => 'Lead']);
+    User::factory()->create(['name' => 'Asha Menon']);
+    $country = Country::factory()->create(['name' => 'India', 'code' => 'IN']);
+    $state = State::factory()->create(['country_id' => $country->id, 'name' => 'Kerala']);
+    $district = District::factory()->create(['state_id' => $state->id, 'name' => 'Ernakulam']);
+    Location::factory()->create(['district_id' => $district->id, 'name' => 'Kakkanad']);
     $this->actingAs($admin);
 
     $page = visit('/contacts');
@@ -29,6 +38,12 @@ test('an admin can create a contact and add a note, reminder, and visit report',
     $page->click('New contact')->assertSee('New contact');
     $page->fill('name', 'Jane Prospect');
     $page->fill('phone', '555-0100');
+    $page->fill('address', 'MG Road, Kochi');
+
+    $page->click('Select a state')->wait(0.5)->click('Kerala')->wait(0.5);
+    $page->click('Select a district')->wait(0.5)->click('Ernakulam')->wait(0.5);
+    $page->click('Select a location')->wait(0.5)->click('Kakkanad')->wait(0.5);
+    $page->click('Select a user')->wait(0.5)->click('Asha Menon')->wait(0.5);
 
     $page->select('contact_type_id', 'Lead');
     $page->select('branch_id', 'Head Office');
@@ -41,14 +56,14 @@ test('an admin can create a contact and add a note, reminder, and visit report',
     $contact = Contact::where('name', 'Jane Prospect')->first();
     expect($contact)->not->toBeNull();
 
-    $page->click('Notes');
+    $page->click('[role="tab"]:has-text("Notes")');
     $page->fill('body', 'Called and left a voicemail.');
     $page->click('Add note');
     $page->wait(1);
     $page->assertNoJavaScriptErrors();
     $page->assertSee('Called and left a voicemail.');
 
-    $page->click('Reminders');
+    $page->click('[role="tab"]:has-text("Reminders")');
     $page->fill('title', 'Follow up call');
     $page->fill('remind_at', '2026-12-31T10:00');
     $page->click('Add reminder');

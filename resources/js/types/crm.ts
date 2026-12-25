@@ -10,6 +10,15 @@ import type {
     State,
 } from '@/types/admin';
 
+/** A person to reach at a contact, customer or supplier beside its own number. */
+export type ContactPerson = {
+    id: number;
+    name: string;
+    role: string | null;
+    phone: string | null;
+    email: string | null;
+};
+
 export type Contact = {
     id: number;
     branch_id: number;
@@ -27,6 +36,7 @@ export type Contact = {
     assigned_to: number | null;
     created_by: number | null;
     created_at: string;
+    additional_contacts?: ContactPerson[];
 };
 
 export type ContactListItem = Contact & {
@@ -59,6 +69,7 @@ export type ContactDetail = Contact & {
     assignee: NamedOption | null;
     creator: NamedOption | null;
     branch: NamedOption;
+    additional_contacts: ContactPerson[];
 };
 
 export type Customer = {
@@ -77,6 +88,7 @@ export type Customer = {
     assigned_to: number | null;
     /** The rate tier this customer's quotations are priced at by default. */
     rate_tier: RateTier | null;
+    additional_contacts?: ContactPerson[];
 };
 
 export type CustomerListItem = Customer & {
@@ -91,6 +103,7 @@ export type CustomerDetail = Customer & {
     route: Route | null;
     assignee: NamedOption | null;
     branch: NamedOption;
+    additional_contacts: ContactPerson[];
 };
 
 export type EnquiryStatus = 'new' | 'in_progress' | 'converted' | 'lost';
@@ -316,6 +329,7 @@ export type Supplier = {
     address: string | null;
     is_active: boolean;
     purchase_orders_count?: number;
+    additional_contacts?: ContactPerson[];
 };
 
 /** A customer or supplier in the order form's party picker. */

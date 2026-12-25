@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\SaveSupplierRequest;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,6 +23,7 @@ class SupplierController extends Controller
         return Inertia::render('admin/suppliers/Index', [
             'suppliers' => Supplier::query()
                 ->withCount('purchaseOrders')
+                ->with('additionalContacts')
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('name', 'like', "%{$search}%")
@@ -43,10 +45,13 @@ class SupplierController extends Controller
      */
     public function store(SaveSupplierRequest $request): RedirectResponse
     {
-        Supplier::create([
-            ...$request->validated(),
-            'is_active' => $request->boolean('is_active'),
-        ]);
+        DB::transaction(function () use ($request): void {
+            $supplier = Supplier::create([
+                ...$request->safe()->except('additional_contacts'),
+                'is_active' => $request->boolean('is_active'),
+            ]);
+            $supplier->replaceAdditionalContacts($request->additionalContacts());
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Supplier created.')]);
 
@@ -58,10 +63,13 @@ class SupplierController extends Controller
      */
     public function update(SaveSupplierRequest $request, Supplier $supplier): RedirectResponse
     {
-        $supplier->update([
-            ...$request->validated(),
-            'is_active' => $request->boolean('is_active'),
-        ]);
+        DB::transaction(function () use ($request, $supplier): void {
+            $supplier->update([
+                ...$request->safe()->except('additional_contacts'),
+                'is_active' => $request->boolean('is_active'),
+            ]);
+            $supplier->replaceAdditionalContacts($request->additionalContacts());
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Supplier updated.')]);
 

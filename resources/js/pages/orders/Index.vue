@@ -14,6 +14,7 @@ import {
 } from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
+import BranchFilter from '@/components/BranchFilter.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
 import StatCard from '@/components/StatCard.vue';
@@ -46,19 +47,29 @@ import {
     orderTitle,
 } from '@/lib/orders';
 import { formatDate } from '@/lib/utils';
-import type { Filters, OrderListItem, OrderType, Paginated } from '@/types';
+import type {
+    Filters,
+    NamedOption,
+    OrderListItem,
+    OrderType,
+    Paginated,
+} from '@/types';
 
 const props = defineProps<{
     orderType: OrderType;
     orders: Paginated<OrderListItem>;
     statuses: string[];
     stats: Record<string, number>;
-    filters: Filters & { status?: string };
+    branches: NamedOption[];
+    filters: Filters & { status?: string; branch_id?: string | number };
 }>();
 const routes = orderRoutes(props.orderType);
 const title = `${orderTitle(props.orderType)}s`;
 const resource = orderResource(props.orderType);
 const search = ref(props.filters.search ?? '');
+const branchId = ref(
+    props.filters.branch_id ? String(props.filters.branch_id) : 'all',
+);
 const status = ref(props.filters.status ?? 'all');
 const permissions = computed(() => usePage().props.auth.permissions);
 const canUpdate = computed(() =>
@@ -72,18 +83,23 @@ const updateFilters = () =>
         routes.index.url(),
         {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             status: status.value === 'all' ? undefined : status.value,
         },
         { preserveScroll: true, preserveState: true, replace: true },
     );
 watchDebounced(search, updateFilters, { debounce: 300 });
 const clearFilters = () => {
+    branchId.value = 'all';
     search.value = '';
     status.value = 'all';
     updateFilters();
 };
 const hasActiveFilters = computed(
-    () => search.value !== '' || status.value !== 'all',
+    () =>
+        branchId.value !== 'all' ||
+        search.value !== '' ||
+        status.value !== 'all',
 );
 const orderToDelete = ref<OrderListItem | null>(null);
 
@@ -184,6 +200,12 @@ defineOptions({
                             >
                         </SelectContent>
                     </Select>
+                    <BranchFilter
+                        v-model="branchId"
+                        :branches="branches"
+                        @change="updateFilters"
+                    />
+
                     <Button
                         v-if="hasActiveFilters"
                         variant="ghost"

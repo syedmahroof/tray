@@ -23,6 +23,7 @@ test('managers can create a builder which is auto-assigned to their own branch',
 
     $this->actingAs($manager)
         ->post(route('builders.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Acme Developers',
             'gst_number' => '32AAACA1234B1Z9',
             'is_active' => true,
@@ -41,13 +42,14 @@ test('admins must choose a branch when creating a builder', function () {
     $admin->assignRole('Admin');
 
     $this->actingAs($admin)
-        ->post(route('builders.store'), ['name' => 'Acme Developers'])
+        ->post(route('builders.store'), [...mandatoryPartyDetails(), 'name' => 'Acme Developers'])
         ->assertInvalid(['branch_id']);
 
     $branch = Branch::factory()->create();
 
     $this->actingAs($admin)
         ->post(route('builders.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Acme Developers',
             'branch_id' => $branch->id,
         ])
@@ -149,6 +151,7 @@ test('a builder can be assigned to a user on create and update', function () {
 
     $this->actingAs($manager)
         ->post(route('builders.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Assigned Builds',
             'assigned_to' => $assignee->id,
         ])
@@ -175,6 +178,7 @@ test('assigning a builder to a non-existent user fails validation', function () 
 
     $this->actingAs($manager)
         ->post(route('builders.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Bad Assignee',
             'assigned_to' => 99999,
         ])
@@ -204,6 +208,7 @@ test('a builder keeps a multi-line address and any number of additional contacts
 
     $this->actingAs($manager)
         ->post(route('builders.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Acme Developers',
             'address' => $address,
             'is_active' => true,
@@ -248,6 +253,7 @@ test('an additional builder contact needs a name', function () {
 
     $this->actingAs($manager)
         ->post(route('builders.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Acme Developers',
             'builder_contacts' => [['phone' => '9847000001']],
         ])

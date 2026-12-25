@@ -28,6 +28,7 @@ beforeEach(function () {
 test('a builder stores its location and route', function () {
     $this->actingAs($this->admin)
         ->post(route('builders.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Acme Developers',
             'branch_id' => $this->branch->id,
             'district_id' => $this->district->id,
@@ -44,6 +45,7 @@ test('a builder stores its location and route', function () {
 test('a customer stores its location and route', function () {
     $this->actingAs($this->admin)
         ->post(route('customers.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Kochi Interiors',
             'branch_id' => $this->branch->id,
             'district_id' => $this->district->id,
@@ -62,6 +64,7 @@ test('a contact stores its location and route', function () {
 
     $this->actingAs($this->admin)
         ->post(route('contacts.store'), [
+            ...mandatoryPartyDetails(),
             'contact_type_id' => $contactType->id,
             'name' => 'Jane Prospect',
             'branch_id' => $this->branch->id,
@@ -81,6 +84,7 @@ test('a project stores its location and route', function () {
 
     $this->actingAs($this->admin)
         ->post(route('projects.store'), [
+            ...mandatoryProjectDetails(),
             'name' => 'Marina Towers',
             'project_category_id' => $category->id,
             'status' => 'planning',
@@ -102,6 +106,7 @@ test('a location outside the chosen district is rejected', function () {
 
     $this->actingAs($this->admin)
         ->post(route('builders.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Acme Developers',
             'branch_id' => $this->branch->id,
             'district_id' => $this->district->id,

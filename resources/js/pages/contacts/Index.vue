@@ -19,6 +19,7 @@ import {
 } from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
+import BranchFilter from '@/components/BranchFilter.vue';
 import ClippedText from '@/components/ClippedText.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
@@ -76,7 +77,9 @@ const props = defineProps<{
     routes: Route[];
     contactTypes: NamedOption[];
     users: NamedOption[];
+    branches: NamedOption[];
     filters: Filters & {
+        branch_id?: string | number;
         contact_type_id?: string | number;
         assigned_to?: string | number;
         created_by?: string | number;
@@ -108,6 +111,9 @@ defineOptions({
 });
 
 const search = ref(props.filters.search ?? '');
+const branchId = ref(
+    props.filters.branch_id ? String(props.filters.branch_id) : 'all',
+);
 const contactTypeId = ref(
     props.filters.contact_type_id
         ? String(props.filters.contact_type_id)
@@ -130,6 +136,7 @@ const updateFilters = () => {
         window.location.pathname,
         {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             contact_type_id:
                 contactTypeId.value !== 'all' ? contactTypeId.value : undefined,
             assigned_to:
@@ -154,6 +161,7 @@ const updateFilters = () => {
 
 const hasActiveFilters = computed(
     () =>
+        branchId.value !== 'all' ||
         search.value !== '' ||
         contactTypeId.value !== 'all' ||
         assignedTo.value !== 'all' ||
@@ -165,6 +173,7 @@ const hasActiveFilters = computed(
 );
 
 const clearFilters = () => {
+    branchId.value = 'all';
     search.value = '';
     contactTypeId.value = 'all';
     assignedTo.value = 'all';
@@ -182,6 +191,7 @@ const exportUrl = computed(() =>
     exportMethod.url({
         query: {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             contact_type_id:
                 contactTypeId.value !== 'all' ? contactTypeId.value : undefined,
             assigned_to:
@@ -328,6 +338,12 @@ const confirmDelete = (contact: ContactListItem) => {
                             </SelectItem>
                         </SelectContent>
                     </Select>
+
+                    <BranchFilter
+                        v-model="branchId"
+                        :branches="branches"
+                        @change="updateFilters"
+                    />
 
                     <RouteLocationFilters
                         v-model="place"

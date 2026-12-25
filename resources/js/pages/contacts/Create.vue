@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import AdditionalContacts from '@/components/AdditionalContacts.vue';
 import Combobox from '@/components/Combobox.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -65,13 +66,13 @@ const userOptions = computed(() =>
                 <CardContent class="space-y-6 pt-6">
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div class="grid gap-2">
-                            <Label for="name">Name</Label>
+                            <Label for="name">Name *</Label>
                             <Input id="name" name="name" required autofocus />
                             <InputError :message="errors.name" />
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="contact_type_id">Type</Label>
+                            <Label for="contact_type_id">Type *</Label>
                             <Select name="contact_type_id">
                                 <SelectTrigger class="w-full">
                                     <SelectValue placeholder="Select a type" />
@@ -90,8 +91,8 @@ const userOptions = computed(() =>
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="phone">Phone</Label>
-                            <Input id="phone" name="phone" />
+                            <Label for="phone">Phone *</Label>
+                            <Input id="phone" name="phone" required />
                             <InputError :message="errors.phone" />
                         </div>
 
@@ -109,21 +110,32 @@ const userOptions = computed(() =>
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="address">Address</Label>
+                        <Label for="address">Address *</Label>
                         <Textarea
                             id="address"
                             name="address"
                             rows="3"
                             class="min-h-20"
                             placeholder="Building, street, area, landmark"
+                            required
                         />
                         <InputError :message="errors.address" />
                     </div>
 
-                    <LocationSelect :countries="countries" :routes="routes" />
+                    <AdditionalContacts
+                        name="additional_contacts"
+                        :errors="errors"
+                    />
+
+                    <LocationSelect
+                        :countries="countries"
+                        :routes="routes"
+                        :errors="errors"
+                        required
+                    />
 
                     <div class="grid gap-2">
-                        <Label for="assigned_to">Assigned to</Label>
+                        <Label for="assigned_to">Assigned to *</Label>
                         <Combobox
                             v-model="assignedTo"
                             name="assigned_to"
@@ -134,7 +146,7 @@ const userOptions = computed(() =>
                     </div>
 
                     <div v-if="branches.length > 0" class="grid gap-2">
-                        <Label for="branch_id">Branch</Label>
+                        <Label for="branch_id">Branch *</Label>
                         <Select name="branch_id">
                             <SelectTrigger class="w-full">
                                 <SelectValue placeholder="Select a branch" />

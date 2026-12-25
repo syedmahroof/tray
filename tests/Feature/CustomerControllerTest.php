@@ -22,6 +22,7 @@ test('sales executives can create, update, and delete a customer within their ow
 
     $this->actingAs($salesExecutive)
         ->post(route('customers.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'Jane Customer',
             'phone' => '555-1234',
         ])
@@ -56,7 +57,7 @@ test('a customer keeps a default price type, which can be cleared', function () 
     $salesExecutive->assignRole('Sales Executive');
 
     $this->actingAs($salesExecutive)
-        ->post(route('customers.store'), ['name' => 'Project Buyer', 'rate_tier' => 'PR'])
+        ->post(route('customers.store'), [...mandatoryPartyDetails(), 'name' => 'Project Buyer', 'rate_tier' => 'PR'])
         ->assertRedirect();
 
     $customer = Customer::where('name', 'Project Buyer')->first();
@@ -81,6 +82,7 @@ test('a customer can be created with a GST number', function () {
 
     $this->actingAs($salesExecutive)
         ->post(route('customers.store'), [
+            ...mandatoryPartyDetails(),
             'name' => 'GST Customer',
             'gst_number' => '29ABCDE1234F1Z5',
         ])
@@ -167,4 +169,40 @@ test('an admin must pick the branch for an on-the-spot customer', function () {
     $this->actingAs(User::factory()->create())
         ->postJson(route('customers.quick-store'), ['name' => 'Walk-in Party'])
         ->assertForbidden();
+});
+
+test('a customer keeps additional contacts, replaced on update and removed with it', function () {
+    $salesExecutive = User::factory()->create(['branch_id' => Branch::factory()]);
+    $salesExecutive->assignRole('Sales Executive');
+    $this->actingAs($salesExecutive)->post(route('customers.store'), [
+        ...mandatoryPartyDetails(),
+        'name' => 'Main Party',
+        'additional_contacts' => [
+            ['name' => 'Ravi', 'role' => 'Purchase Manager', 'phone' => '9847000001', 'email' => 'ravi@example.com'],
+            ['name' => 'Anu', 'phone' => '9847000002'],
+        ],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $customer = Customer::query()->withoutGlobalScopes()->where('name', 'Main Party')->sole();
+    expect($customer->additionalContacts()->orderBy('id')->pluck('phone', 'name')->all())
+        ->toBe(['Ravi' => '9847000001', 'Anu' => '9847000002']);
+
+    $this->get(route('customers.show', $customer))
+        ->assertInertia(fn ($page) => $page->has('customer.additional_contacts', 2)->where('customer.additional_contacts.0.role', 'Purchase Manager'));
+    $this->get(route('customers.edit', $customer))
+        ->assertInertia(fn ($page) => $page->has('customer.additional_contacts', 2));
+
+    $this->put(route('customers.update', $customer), [
+        'name' => 'Main Party',
+        'additional_contacts' => [['name' => 'Meera', 'phone' => '9847000003']],
+    ])->assertSessionHasNoErrors();
+    expect($customer->additionalContacts()->pluck('name')->all())->toBe(['Meera']);
+
+    $this->put(route('customers.update', $customer), [
+        'name' => 'Main Party',
+        'additional_contacts' => [['phone' => '9847000004']],
+    ])->assertSessionHasErrors('additional_contacts.0.name');
+
+    $this->delete(route('customers.destroy', $customer))->assertRedirect();
+    $this->assertDatabaseEmpty('contact_people');
 });

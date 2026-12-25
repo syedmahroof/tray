@@ -978,7 +978,7 @@ test('quotation pickers can save records and receive the created option as JSON'
     $person = ['name' => 'Site Coordinator', 'role' => 'Coordinator', 'phone' => '5551234', 'email' => 'site@example.com'];
 
     foreach ([
-        ['contacts', ['contact_type_id' => $contactType->id]],
+        ['contacts', ['contact_type_id' => $contactType->id, 'additional_contacts' => [$person]]],
         ['projects', ['project_category_id' => $category->id, 'status' => 'planning', 'project_contacts' => [$person], 'owner_name' => 'Project Owner']],
         ['builders', ['is_active' => true, 'builder_contacts' => [$person]]],
     ] as [$resource, $fields]) {
@@ -992,6 +992,7 @@ test('quotation pickers can save records and receive the created option as JSON'
 
     $this->assertDatabaseHas('builder_contacts', $person);
     $this->assertDatabaseHas('project_contacts', $person);
+    $this->assertDatabaseHas('contact_people', $person);
     $this->assertDatabaseHas('projects', ['name' => 'Quotation projects', 'owner_name' => 'Project Owner', 'address' => 'Site address']);
     $this->assertDatabaseHas('contacts', ['name' => 'Quotation contacts', 'gst_number' => 'TESTGST123']);
 });

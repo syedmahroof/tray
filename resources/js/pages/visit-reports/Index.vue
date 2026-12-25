@@ -24,6 +24,7 @@ import {
 } from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
+import BranchFilter from '@/components/BranchFilter.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import Heading from '@/components/Heading.vue';
 import RouteLocationFilters from '@/components/RouteLocationFilters.vue';
@@ -84,7 +85,9 @@ const props = defineProps<{
     visitTypes: VisitType[];
     users: NamedOption[];
     projects: NamedOption[];
+    branches: NamedOption[];
     filters: Filters & {
+        branch_id?: string | number;
         visit_type?: string;
         user_id?: string | number;
         project_id?: string | number;
@@ -107,6 +110,9 @@ defineOptions({
 });
 
 const search = ref(props.filters.search ?? '');
+const branchId = ref(
+    props.filters.branch_id ? String(props.filters.branch_id) : 'all',
+);
 const visitType = ref(props.filters.visit_type ?? 'all');
 const userId = ref(
     props.filters.user_id ? String(props.filters.user_id) : 'all',
@@ -126,6 +132,7 @@ const updateFilters = () => {
         window.location.pathname,
         {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             visit_type: visitType.value !== 'all' ? visitType.value : undefined,
             user_id: userId.value !== 'all' ? userId.value : undefined,
             project_id: projectId.value !== 'all' ? projectId.value : undefined,
@@ -145,6 +152,7 @@ const updateFilters = () => {
 
 const hasActiveFilters = computed(
     () =>
+        branchId.value !== 'all' ||
         search.value !== '' ||
         visitType.value !== 'all' ||
         userId.value !== 'all' ||
@@ -155,6 +163,7 @@ const hasActiveFilters = computed(
 );
 
 const clearFilters = () => {
+    branchId.value = 'all';
     search.value = '';
     visitType.value = 'all';
     userId.value = 'all';
@@ -179,6 +188,7 @@ const exportUrl = computed(() =>
     exportMethod.url({
         query: {
             search: search.value || undefined,
+            branch_id: branchId.value !== 'all' ? branchId.value : undefined,
             visit_type: visitType.value !== 'all' ? visitType.value : undefined,
             user_id: userId.value !== 'all' ? userId.value : undefined,
             project_id: projectId.value !== 'all' ? projectId.value : undefined,
@@ -582,6 +592,13 @@ const getDateStatus = (dateStr: string) => {
                             @change="updateFilters"
                         />
                     </div>
+
+                    <BranchFilter
+                        v-model="branchId"
+                        :branches="branches"
+                        labelled
+                        @change="updateFilters"
+                    />
 
                     <RouteLocationFilters
                         v-model="place"

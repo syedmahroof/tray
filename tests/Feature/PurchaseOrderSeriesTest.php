@@ -143,7 +143,7 @@ test('a purchase order prints in the quotation layout with discounted line price
     $data = OrderDocument::for($order->refresh(), 'localhost');
     expect($data['lines'][0])->toMatchArray(['description' => 'GI Pipe', 'net_rate' => 450.0, 'net_amount' => 900.0]);
 
-    $html = view('orders.pdf', $data)->render();
+    $html = view('orders.purchase-order-pdf', $data)->render();
     expect($html)
         ->toContain('PURCHASE ORDER')
         ->toContain('BTCLT/PO/007')
@@ -158,6 +158,35 @@ test('a purchase order prints in the quotation layout with discounted line price
         ->not->toContain('Bank Details');
 
     expect(OrderDocument::render($order, 'localhost')->output())->toStartWith('%PDF');
+});
+
+test('a purchase order prints its number and date in the details box, not who raised it', function () {
+    $order = Order::factory()->purchase()->create([
+        'branch_id' => $this->branch->id,
+        'created_by' => $this->manager->id,
+        'number' => 'PO-2026-00002',
+        'order_date' => '2026-11-23',
+    ]);
+
+    $html = view('orders.purchase-order-pdf', OrderDocument::for($order->refresh(), 'localhost'))->render();
+
+    expect($html)
+        ->toMatch('/Order Details.*PO No<.*>PO-2026-00002<.*PO Date<.*>23 Nov 2026</s')
+        ->not->toContain('Raised By')
+        ->not->toContain($this->manager->email)
+        ->and(substr_count($html, '>PO No<'))->toBe(1);
+});
+
+test('sales and purchase orders each print from their own template', function () {
+    $sale = Order::factory()->create(['branch_id' => $this->branch->id]);
+    $purchase = Order::factory()->purchase()->create(['branch_id' => $this->branch->id]);
+
+    expect(OrderDocument::viewFor($sale))->toBe('orders.sales-order-pdf')
+        ->and(OrderDocument::viewFor($purchase))->toBe('orders.purchase-order-pdf')
+        ->and(view('orders.sales-order-pdf', OrderDocument::for($sale, 'localhost'))->render())
+        ->toContain('SALES ORDER', 'Order No', 'Bill To')
+        ->not->toContain('MRP/Cost')
+        ->and(OrderDocument::render($sale, 'localhost')->output())->toStartWith('%PDF');
 });
 
 test('a standard purchase order fits twenty product lines on one page', function () {
@@ -194,7 +223,7 @@ test('purchase line units basis and adjustments are saved calculated and printed
 
     $data = OrderDocument::for($order, 'localhost');
     expect($data['lines'][0])->toMatchArray(['unit' => 'Mtr', 'price_basis' => 'mrp', 'base_rate' => 100.0, 'adjustment' => -10.0, 'net_amount' => 168.0]);
-    $html = view('orders.pdf', $data)->render();
+    $html = view('orders.purchase-order-pdf', $data)->render();
     expect($html)->toMatch('/<th[^>]*>Sl No<.*Product Name<.*>HSN<.*>Qty<.*>Unit<.*>MRP\/Cost<.*>Disc\/Add<.*>Net Rate<.*>Amount</s')
         ->toMatch('/>7306<.*>MTR<.*>MRP<\/span>\s+100\.00.*-10%.*>84\.00<.*>168\.00</s')
         ->toMatch('/>COST<\/span>\s+100\.00.*\+20%.*>112\.00<.*>112\.00</s');
@@ -221,7 +250,7 @@ test('branch purchase terms are saved, suggested and copied to new purchase orde
     $number = raiseOrder($this->manager);
     $order = Order::query()->where('number', $number)->sole();
     expect($order->terms)->toBe($terms);
-    expect(view('orders.pdf', OrderDocument::for($order, 'localhost'))->render())->toContain('30 days', '7 days');
+    expect(view('orders.purchase-order-pdf', OrderDocument::for($order, 'localhost'))->render())->toContain('30 days', '7 days');
 
     expect(Order::factory()->purchase()->create(['branch_id' => $this->branch->id, 'terms' => 'Custom terms'])->terms)->toBe('Custom terms')
         ->and(Order::factory()->create(['branch_id' => $this->branch->id, 'terms' => null])->terms)->toBeNull();

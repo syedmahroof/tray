@@ -65,6 +65,7 @@ const form = useHttp<
         owner_email: string;
         builder_contacts: ContactPerson[];
         project_contacts: ContactPerson[];
+        additional_contacts: ContactPerson[];
     },
     QuickRecord
 >({
@@ -83,6 +84,7 @@ const form = useHttp<
     owner_email: '',
     builder_contacts: [],
     project_contacts: [],
+    additional_contacts: [],
 });
 const stores = {
     contact: storeContact,
@@ -90,9 +92,12 @@ const stores = {
     builder: storeBuilder,
 };
 
-const contactList = computed(() =>
-    props.kind === 'builder' ? 'builder_contacts' : 'project_contacts',
-);
+const contactLists = {
+    contact: 'additional_contacts',
+    project: 'project_contacts',
+    builder: 'builder_contacts',
+} as const;
+const contactList = computed(() => contactLists[props.kind]);
 const contactFields = [
     { key: 'name', label: 'Name', type: 'text' },
     { key: 'role', label: 'Role', type: 'text' },
@@ -268,10 +273,7 @@ const submit = () => {
                         <InputError :message="form.errors.address" />
                     </div>
                 </div>
-                <fieldset
-                    v-if="kind !== 'contact'"
-                    class="space-y-3 rounded-md border p-3"
-                >
+                <fieldset class="space-y-3 rounded-md border p-3">
                     <legend class="px-1 text-sm font-medium">
                         Contact people
                     </legend>

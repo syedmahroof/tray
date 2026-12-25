@@ -196,7 +196,7 @@ const removeProjectContact = (key: number) => {
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="assignee_id">Assignee</Label>
+                            <Label for="assignee_id">Assignee *</Label>
                             <Combobox
                                 name="assignee_id"
                                 placeholder="Select an assignee..."
@@ -206,7 +206,7 @@ const removeProjectContact = (key: number) => {
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="status">Status</Label>
+                            <Label for="status">Status *</Label>
                             <Select name="status" default-value="planning">
                                 <SelectTrigger class="w-full">
                                     <SelectValue placeholder="Select status" />
@@ -227,11 +227,12 @@ const removeProjectContact = (key: number) => {
 
                         <div class="grid gap-2">
                             <Label for="expected_maturity"
-                                >Expected Maturity</Label
+                                >Expected Maturity *</Label
                             >
                             <Input
                                 id="expected_maturity"
                                 name="expected_maturity"
+                                required
                                 type="date"
                             />
                             <InputError :message="errors.expected_maturity" />
@@ -284,20 +285,22 @@ const removeProjectContact = (key: number) => {
                         class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
                     >
                         <div class="grid gap-2">
-                            <Label for="owner_name">Name</Label>
+                            <Label for="owner_name">Name *</Label>
                             <Input
                                 id="owner_name"
                                 name="owner_name"
+                                required
                                 placeholder="Owner Name"
                             />
                             <InputError :message="errors.owner_name" />
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="owner_phone">Phone</Label>
+                            <Label for="owner_phone">Phone *</Label>
                             <Input
                                 id="owner_phone"
                                 name="owner_phone"
+                                required
                                 placeholder="Owner Phone"
                             />
                             <InputError :message="errors.owner_phone" />
@@ -335,13 +338,14 @@ const removeProjectContact = (key: number) => {
                         class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
                     >
                         <div class="grid gap-2 md:col-span-1 lg:col-span-3">
-                            <Label for="address">Address</Label>
+                            <Label for="address">Address *</Label>
                             <Textarea
                                 id="address"
                                 name="address"
                                 rows="3"
                                 class="min-h-20"
                                 placeholder="Building, street, area, landmark"
+                                required
                             />
                             <InputError :message="errors.address" />
                         </div>
@@ -360,12 +364,10 @@ const removeProjectContact = (key: number) => {
                             <LocationSelect
                                 :countries="countries"
                                 :routes="routes"
+                                :errors="errors"
+                                required
                                 hide-country
                             />
-                            <div class="mt-1 flex flex-col gap-1">
-                                <InputError :message="errors.state_id" />
-                                <InputError :message="errors.district_id" />
-                            </div>
                         </div>
                     </CardContent>
                 </Card>

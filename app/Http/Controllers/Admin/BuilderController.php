@@ -10,7 +10,9 @@ use App\Models\Country;
 use App\Models\Route;
 use App\Models\User;
 use App\Models\VisitReport;
+use App\Support\AssignmentStats;
 use App\Support\BranchAccess;
+use App\Support\BranchFilter;
 use App\Support\RouteLocationFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +40,7 @@ class BuilderController extends Controller
         return Inertia::render('admin/builders/Index', [
             'builders' => Builder::query()
                 ->with(['country', 'state', 'district', 'location', 'route', 'assignee', 'creator'])
+                ->pipe(fn ($query) => BranchFilter::apply($query, $request))
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('name', 'like', "%{$search}%")
@@ -60,8 +63,11 @@ class BuilderController extends Controller
                 ->withQueryString(),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             ...RouteLocationFilter::options('builders'),
+            'branches' => BranchAccess::options(),
+            'stats' => AssignmentStats::for(Builder::query()),
             'filters' => [
                 'search' => $search,
+                'branch_id' => $request->input('branch_id'),
                 ...RouteLocationFilter::filters($request),
                 'assigned_to' => $assignedTo,
                 'created_by' => $createdBy,
@@ -81,6 +87,7 @@ class BuilderController extends Controller
 
         $builders = Builder::query()
             ->with(['country', 'state', 'district', 'location', 'route', 'assignee', 'creator'])
+            ->pipe(fn ($query) => BranchFilter::apply($query, $request))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")

@@ -15,6 +15,7 @@ import {
     History,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import AdditionalContactsCard from '@/components/AdditionalContactsCard.vue';
 import Heading from '@/components/Heading.vue';
 import NotesPanel from '@/components/NotesPanel.vue';
 import PhoneLink from '@/components/PhoneLink.vue';
@@ -248,6 +249,15 @@ const activeTab = useTabQuery(
                         </div>
                     </CardContent>
                 </Card>
+
+                <AdditionalContactsCard
+                    :contacts="contact.additional_contacts"
+                    :edit-href="
+                        permissions.includes('contacts.update')
+                            ? edit.url(contact.id)
+                            : undefined
+                    "
+                />
 
                 <Card>
                     <CardHeader

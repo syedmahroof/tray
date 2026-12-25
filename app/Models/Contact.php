@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\DefaultsToHomeCountry;
 use App\Models\Concerns\HasActivity;
+use App\Models\Concerns\HasAdditionalContacts;
 use Database\Factories\ContactFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,12 +40,14 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property-read Route|null $route
  * @property-read User|null $assignee
  * @property-read User|null $creator
+ * @property-read Collection<int, ContactPerson> $additionalContacts
  */
 #[Fillable(['branch_id', 'contact_type_id', 'name', 'phone', 'email', 'gst_number', 'address', 'country_id', 'state_id', 'district_id', 'location_id', 'route_id', 'assigned_to', 'created_by'])]
 class Contact extends Model
 {
     use BelongsToBranch, DefaultsToHomeCountry;
     use HasActivity;
+    use HasAdditionalContacts;
 
     /** @use HasFactory<ContactFactory> */
     use HasFactory;

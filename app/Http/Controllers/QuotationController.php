@@ -22,6 +22,7 @@ use App\Models\Scopes\BranchScope;
 use App\Models\Scopes\BrandScope;
 use App\Models\User;
 use App\Support\BranchAccess;
+use App\Support\BranchFilter;
 use App\Support\QuotationDocument;
 use App\Support\QuotationInvoice;
 use Barryvdh\DomPDF\PDF as PdfDocument;
@@ -71,6 +72,7 @@ class QuotationController extends Controller
             ],
             'quotations' => Quotation::query()
                 ->with(['customer', 'contact', 'builder', 'project', 'creator'])
+                ->pipe(fn ($query) => BranchFilter::apply($query, $request))
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('number', 'like', "%{$search}%")
@@ -87,8 +89,10 @@ class QuotationController extends Controller
                 ->withQueryString(),
             'statuses' => Quotation::STATUSES,
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'branches' => BranchAccess::options(),
             'filters' => [
                 'search' => $search,
+                'branch_id' => $request->input('branch_id'),
                 'status' => $status,
                 'created_by' => $createdBy,
             ],
@@ -104,6 +108,7 @@ class QuotationController extends Controller
 
         $quotations = Quotation::query()
             ->with(['customer', 'contact', 'builder', 'project', 'creator'])
+            ->pipe(fn ($query) => BranchFilter::apply($query, $request))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('number', 'like', "%{$search}%")

@@ -7,11 +7,14 @@ use App\Models\Country;
 use App\Models\Customer;
 use App\Models\Route;
 use App\Models\User;
+use App\Support\AssignmentStats;
 use App\Support\BranchAccess;
+use App\Support\BranchFilter;
 use App\Support\RouteLocationFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,6 +31,7 @@ class CustomerController extends Controller
         return Inertia::render('customers/Index', [
             'customers' => Customer::query()
                 ->with(['assignee'])
+                ->pipe(fn ($query) => BranchFilter::apply($query, $request))
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('name', 'like', "%{$search}%")
@@ -42,8 +46,11 @@ class CustomerController extends Controller
                 ->withQueryString(),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             ...RouteLocationFilter::options('customers'),
+            'branches' => BranchAccess::options(),
+            'stats' => AssignmentStats::for(Customer::query()),
             'filters' => [
                 'search' => $search,
+                'branch_id' => $request->input('branch_id'),
                 'assigned_to' => $assignedTo,
                 ...RouteLocationFilter::filters($request),
             ],
@@ -68,7 +75,12 @@ class CustomerController extends Controller
      */
     public function store(SaveCustomerRequest $request): RedirectResponse
     {
-        $customer = Customer::create($request->validated());
+        $customer = DB::transaction(function () use ($request): Customer {
+            $customer = Customer::create($request->safe()->except('additional_contacts'));
+            $customer->replaceAdditionalContacts($request->additionalContacts());
+
+            return $customer;
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Customer created.')]);
 
@@ -83,10 +95,15 @@ class CustomerController extends Controller
     {
         $user = $request->user();
 
-        $customer = Customer::create([
-            'assigned_to' => $user->hasAnyRole(['Super Admin', 'Admin']) ? null : $user->id,
-            ...array_filter($request->validated(), fn ($value) => $value !== null),
-        ]);
+        $customer = DB::transaction(function () use ($request, $user): Customer {
+            $customer = Customer::create([
+                'assigned_to' => $user->hasAnyRole(['Super Admin', 'Admin']) ? null : $user->id,
+                ...array_filter($request->safe()->except('additional_contacts'), fn ($value) => $value !== null),
+            ]);
+            $customer->replaceAdditionalContacts($request->additionalContacts());
+
+            return $customer;
+        });
 
         return response()->json($customer->only(['id', 'name', 'rate_tier', 'gst_number', 'branch_id']), 201);
     }
@@ -96,7 +113,7 @@ class CustomerController extends Controller
      */
     public function show(Request $request, Customer $customer): Response
     {
-        $customer->load(['country', 'state', 'district', 'location', 'route', 'assignee', 'branch']);
+        $customer->load(['country', 'state', 'district', 'location', 'route', 'assignee', 'branch', 'additionalContacts']);
 
         return Inertia::render('customers/Show', [
             'customer' => $customer,
@@ -114,7 +131,7 @@ class CustomerController extends Controller
     public function edit(Customer $customer): Response
     {
         return Inertia::render('customers/Edit', [
-            'customer' => $customer,
+            'customer' => $customer->load('additionalContacts'),
             'countries' => Country::query()->orderBy('name')->get(['id', 'name', 'code']),
             'routes' => Route::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
@@ -127,7 +144,10 @@ class CustomerController extends Controller
      */
     public function update(SaveCustomerRequest $request, Customer $customer): RedirectResponse
     {
-        $customer->update($request->validated());
+        DB::transaction(function () use ($request, $customer): void {
+            $customer->update($request->safe()->except('additional_contacts'));
+            $customer->replaceAdditionalContacts($request->additionalContacts());
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Customer updated.')]);
 

@@ -65,27 +65,36 @@ const userOptions = computed(() =>
             <Card>
                 <CardContent class="space-y-6 pt-6">
                     <div class="grid gap-2">
-                        <Label for="name">Name</Label>
+                        <Label for="name">Name *</Label>
                         <Input id="name" name="name" required autofocus />
                         <InputError :message="errors.name" />
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div class="grid gap-2">
-                            <Label for="contact_person">Contact person</Label>
-                            <Input id="contact_person" name="contact_person" />
+                            <Label for="contact_person">Contact person *</Label>
+                            <Input
+                                id="contact_person"
+                                name="contact_person"
+                                required
+                            />
                             <InputError :message="errors.contact_person" />
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="phone">Phone</Label>
-                            <Input id="phone" name="phone" />
+                            <Label for="phone">Phone *</Label>
+                            <Input id="phone" name="phone" required />
                             <InputError :message="errors.phone" />
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="email">Email</Label>
-                            <Input id="email" name="email" type="email" />
+                            <Label for="email">Email *</Label>
+                            <Input
+                                id="email"
+                                name="email"
+                                type="email"
+                                required
+                            />
                             <InputError :message="errors.email" />
                         </div>
 
@@ -96,13 +105,14 @@ const userOptions = computed(() =>
                         </div>
 
                         <div class="grid gap-2 sm:col-span-2 lg:col-span-3">
-                            <Label for="address">Address</Label>
+                            <Label for="address">Address *</Label>
                             <Textarea
                                 id="address"
                                 name="address"
                                 rows="3"
                                 class="min-h-20"
                                 placeholder="Building, street, area, landmark"
+                                required
                             />
                             <InputError :message="errors.address" />
                         </div>
@@ -113,10 +123,15 @@ const userOptions = computed(() =>
                         :errors="errors"
                     />
 
-                    <LocationSelect :countries="countries" :routes="routes" />
+                    <LocationSelect
+                        :countries="countries"
+                        :routes="routes"
+                        :errors="errors"
+                        required
+                    />
 
                     <div class="grid gap-2">
-                        <Label for="assigned_to">Assigned to</Label>
+                        <Label for="assigned_to">Assigned to *</Label>
                         <Combobox
                             v-model="assignedTo"
                             name="assigned_to"
@@ -127,7 +142,7 @@ const userOptions = computed(() =>
                     </div>
 
                     <div v-if="branches.length > 0" class="grid gap-2">
-                        <Label for="branch_id">Branch</Label>
+                        <Label for="branch_id">Branch *</Label>
                         <Select name="branch_id">
                             <SelectTrigger class="w-full">
                                 <SelectValue placeholder="Select a branch" />

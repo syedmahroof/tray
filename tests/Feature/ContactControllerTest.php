@@ -27,6 +27,7 @@ test('sales executives can create, update, and delete a contact within their own
 
     $this->actingAs($salesExecutive)
         ->post(route('contacts.store'), [
+            ...mandatoryPartyDetails(),
             'contact_type_id' => $contactType->id,
             'name' => 'Jane Prospect',
             'phone' => '555-1234',
@@ -188,6 +189,7 @@ test('a contact keeps a long multi-line address and the list carries it', functi
 
     $this->actingAs($salesExecutive)
         ->post(route('contacts.store'), [
+            ...mandatoryPartyDetails(),
             'contact_type_id' => ContactType::factory()->create()->id,
             'name' => 'Jane Prospect',
             'address' => $address,
@@ -199,4 +201,41 @@ test('a contact keeps a long multi-line address and the list carries it', functi
     $this->actingAs($salesExecutive)
         ->get(route('contacts.index'))
         ->assertInertia(fn ($page) => $page->where('contacts.data.0.address', $address));
+});
+
+test('a contact keeps additional contacts, replaced on update and removed with it', function () {
+    $salesExecutive = User::factory()->create(['branch_id' => Branch::factory()]);
+    $salesExecutive->assignRole('Sales Executive');
+    $contactType = ContactType::factory()->create();
+    $this->actingAs($salesExecutive)->post(route('contacts.store'), [
+        ...mandatoryPartyDetails(),
+        'contact_type_id' => $contactType->id, 'name' => 'Main Party',
+        'additional_contacts' => [
+            ['name' => 'Ravi', 'role' => 'Purchase Manager', 'phone' => '9847000001', 'email' => 'ravi@example.com'],
+            ['name' => 'Anu', 'phone' => '9847000002'],
+        ],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $contact = Contact::query()->withoutGlobalScopes()->where('name', 'Main Party')->sole();
+    expect($contact->additionalContacts()->orderBy('id')->pluck('phone', 'name')->all())
+        ->toBe(['Ravi' => '9847000001', 'Anu' => '9847000002']);
+
+    $this->get(route('contacts.show', $contact))
+        ->assertInertia(fn ($page) => $page->has('contact.additional_contacts', 2)->where('contact.additional_contacts.0.role', 'Purchase Manager'));
+    $this->get(route('contacts.edit', $contact))
+        ->assertInertia(fn ($page) => $page->has('contact.additional_contacts', 2));
+
+    $this->put(route('contacts.update', $contact), [
+        'contact_type_id' => $contactType->id, 'name' => 'Main Party',
+        'additional_contacts' => [['name' => 'Meera', 'phone' => '9847000003']],
+    ])->assertSessionHasNoErrors();
+    expect($contact->additionalContacts()->pluck('name')->all())->toBe(['Meera']);
+
+    $this->put(route('contacts.update', $contact), [
+        'contact_type_id' => $contactType->id, 'name' => 'Main Party',
+        'additional_contacts' => [['phone' => '9847000004']],
+    ])->assertSessionHasErrors('additional_contacts.0.name');
+
+    $this->delete(route('contacts.destroy', $contact))->assertRedirect();
+    $this->assertDatabaseEmpty('contact_people');
 });

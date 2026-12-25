@@ -47,10 +47,10 @@ class OrderDocument
     public static function render(Order $order, string $host): PdfDocument
     {
         $data = self::for($order, $host);
-        $html = view('orders.pdf', $data)->render();
+        $html = view(self::viewFor($order), $data)->render();
 
         if (str_contains($html, 'class="filler"') && ($pages = self::pageCount($html)) > 1) {
-            $unstretched = view('orders.pdf', [...$data, 'fillItems' => false])->render();
+            $unstretched = view(self::viewFor($order), [...$data, 'fillItems' => false])->render();
 
             if (self::pageCount($unstretched) < $pages) {
                 $html = $unstretched;
@@ -58,6 +58,17 @@ class OrderDocument
         }
 
         return Pdf::loadHTML($html);
+    }
+
+    /**
+     * The template an order is printed with; sales and purchase orders each
+     * keep their own, so one can change without the other.
+     *
+     * @return view-string
+     */
+    public static function viewFor(Order $order): string
+    {
+        return $order->type === 'sale' ? 'orders.sales-order-pdf' : 'orders.purchase-order-pdf';
     }
 
     /**
@@ -97,18 +108,22 @@ class OrderDocument
 
     /**
      * The lines printed in the order's details box, each a label and value.
+     * A purchase order names itself here rather than who raised it.
      *
      * @return list<array{label: string|null, value: string}>
      */
     public static function details(Order $order): array
     {
-        $sender = $order->creator;
+        $isSale = $order->type === 'sale';
+        $sender = $isSale ? $order->creator : null;
 
         return array_values(array_filter([
-            $sender ? ['label' => $order->type === 'sale' ? 'Sales Contact' : 'Raised By', 'value' => $sender->name] : null,
+            $isSale ? null : ['label' => 'PO No', 'value' => $order->number],
+            $isSale ? null : ['label' => 'PO Date', 'value' => $order->order_date->format('d M Y')],
+            $sender ? ['label' => 'Sales Contact', 'value' => $sender->name] : null,
             filled($sender?->email) ? ['label' => 'Email', 'value' => $sender->email] : null,
             filled($order->branch->gstin) ? ['label' => 'GSTIN', 'value' => $order->branch->gstin] : null,
-            $order->expected_date ? ['label' => $order->type === 'sale' ? 'Delivery By' : 'Expected By', 'value' => $order->expected_date->format('d M Y')] : null,
+            $order->expected_date ? ['label' => $isSale ? 'Delivery By' : 'Expected By', 'value' => $order->expected_date->format('d M Y')] : null,
         ]));
     }
 

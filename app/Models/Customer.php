@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\DefaultsToHomeCountry;
+use App\Models\Concerns\HasAdditionalContacts;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,11 +35,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Location|null $location
  * @property-read Route|null $route
  * @property-read User|null $assignee
+ * @property-read Collection<int, ContactPerson> $additionalContacts
  */
 #[Fillable(['branch_id', 'name', 'phone', 'email', 'gst_number', 'rate_tier', 'address', 'country_id', 'state_id', 'district_id', 'location_id', 'route_id', 'assigned_to'])]
 class Customer extends Model
 {
-    use BelongsToBranch, DefaultsToHomeCountry;
+    use BelongsToBranch, DefaultsToHomeCountry, HasAdditionalContacts;
 
     /** @use HasFactory<CustomerFactory> */
     use HasFactory;
