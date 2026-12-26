@@ -26,7 +26,7 @@ declare module '@inertiajs/core' {
                 items: {
                     id: number;
                     title: string;
-                    customer: string | null;
+                    about: string | null;
                     from: string | null;
                 }[];
                 total: number;

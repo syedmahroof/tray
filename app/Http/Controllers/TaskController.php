@@ -3,12 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveTaskRequest;
-use App\Models\Customer;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\TaskLinks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,7 +27,7 @@ class TaskController extends Controller
         return Inertia::render('tasks/Index', [
             'tasks' => fn () => $this->boardTasks($request),
             'doneLimit' => self::DONE_LIMIT,
-            'customers' => fn () => Customer::query()->orderBy('name')->get(['id', 'name']),
+            'linkOptions' => Inertia::defer(fn () => TaskLinks::options($request->user())),
             'users' => fn () => User::query()->inView()->orderBy('name')->get(['id', 'name']),
             'filters' => ['assigned_to' => $request->input('assigned_to')],
         ]);
@@ -91,13 +90,13 @@ class TaskController extends Controller
     /**
      * Open tasks by due date, then the latest finished ones.
      *
-     * @return Collection<int, Task>
+     * @return array<int, array<string, mixed>>
      */
-    private function boardTasks(Request $request): Collection
+    private function boardTasks(Request $request): array
     {
         $query = Task::query()
             ->visibleTo($request->user())
-            ->with(['customer:id,name', 'assignee:id,name', 'creator:id,name'])
+            ->with([...TaskLinks::relations(), 'assignee:id,name', 'creator:id,name'])
             ->when($request->integer('assigned_to'), fn ($query, int $userId) => $query->where('assigned_to', $userId));
 
         $open = $query->clone()->where('status', '!=', 'done')
@@ -106,7 +105,13 @@ class TaskController extends Controller
         $done = $query->clone()->where('status', 'done')
             ->latest('updated_at')->latest('id')->limit(self::DONE_LIMIT)->get();
 
-        return $open->toBase()->concat($done);
+        return $open->toBase()->concat($done)->map(fn (Task $task): array => [
+            ...$task->only(['id', 'title', 'description', 'assigned_to', 'status']),
+            'due_date' => $task->due_date?->format('Y-m-d'),
+            'assignee' => $task->assignee?->only(['id', 'name']),
+            'creator' => $task->creator?->only(['id', 'name']),
+            'links' => TaskLinks::forTask($task, $request->user()),
+        ])->all();
     }
 
     private function ensureVisible(Request $request, Task $task): void

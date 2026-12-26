@@ -1,8 +1,13 @@
 <?php
 
 use App\Models\Branch;
+use App\Models\Builder;
 use App\Models\Company;
+use App\Models\Contact;
 use App\Models\Customer;
+use App\Models\Enquiry;
+use App\Models\Project;
+use App\Models\Quotation;
 use App\Models\Task;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -48,7 +53,7 @@ test('a task about a customer can be given to someone', function () {
             ->has('tasks', 1)
             ->where('tasks.0.title', 'Send statement')
             ->where('tasks.0.due_date', '2027-01-05')
-            ->where('tasks.0.customer.name', $customer->name)
+            ->where('tasks.0.links.0', ['kind' => 'customer', 'id' => $customer->id, 'name' => $customer->name, 'url' => route('customers.show', $customer)])
             ->where('tasks.0.assignee.name', $this->executive->name));
 });
 
@@ -80,8 +85,9 @@ test('the customer is named even when it belongs to a branch the assignee cannot
 
     $this->actingAs($this->executive)->get(route('tasks.index'))
         ->assertInertia(fn ($page) => $page
-            ->where('tasks.0.customer.name', $customer->name)
-            ->has('customers', 0));
+            ->where('tasks.0.links.0.name', $customer->name)
+            ->where('tasks.0.links.0.url', null)
+            ->loadDeferredProps(fn ($reload) => $reload->has('linkOptions.customer', 0)));
 });
 
 test('a task moves between columns', function () {
@@ -156,4 +162,58 @@ test('the bell shows tasks others gave you until you start them', function () {
     $this->patch(route('tasks.status', $given), ['status' => 'in_progress']);
 
     $this->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('taskAlerts.total', 0));
+});
+
+test('a task can be about a contact, builder, project, enquiry and quotation at once', function () {
+    $in = ['branch_id' => $this->branch->id];
+    $contact = Contact::factory()->create([...$in, 'name' => 'Ravi']);
+    $builder = Builder::factory()->create([...$in, 'name' => 'Skyline']);
+    $project = Project::factory()->create([...$in, 'name' => 'Tower', 'builder_id' => $builder->id]);
+    $enquiry = Enquiry::factory()->create([...$in, 'contact_id' => $contact->id]);
+    $quotation = Quotation::factory()->create([...$in, 'contact_id' => $contact->id]);
+
+    $this->actingAs($this->admin)->post(route('tasks.store'), [
+        'title' => 'Follow up',
+        'assigned_to' => $this->executive->id,
+        'contact_id' => $contact->id,
+        'builder_id' => $builder->id,
+        'project_id' => $project->id,
+        'enquiry_id' => $enquiry->id,
+        'quotation_id' => $quotation->id,
+    ])->assertSessionHasNoErrors();
+
+    $names = ['Ravi', 'Skyline', 'Tower', "#{$enquiry->id} — Ravi", $quotation->number];
+
+    $this->actingAs($this->executive)->get(route('tasks.index'))->assertInertia(fn ($page) => $page
+        ->where('tasks.0.links', fn ($links) => $links->pluck('name')->all() === $names
+            && $links->pluck('url')->filter()->count() === 5)
+        ->where('taskAlerts.items.0.about', implode(', ', $names))
+        ->loadDeferredProps(fn ($reload) => $reload
+            ->where('linkOptions.quotation.0.name', $quotation->number)
+            ->where('linkOptions.project.0.name', 'Tower')));
+
+    // The task outlives what it was about.
+    $quotation->delete();
+    expect(Task::query()->sole()->quotation_id)->toBeNull();
+});
+
+test('a task cannot be about the other company\'s records', function (string $field, string $model) {
+    $longLast = Company::query()->where('name', 'Long Last')->sole();
+    $theirs = $model::factory()->create(['branch_id' => Branch::factory()->create(['company_id' => $longLast->id])->id]);
+
+    $this->actingAs($this->admin)
+        ->post(route('tasks.store'), ['title' => 'Follow up', $field => $theirs->id])
+        ->assertSessionHasErrors($field);
+})->with([
+    ['contact_id', Contact::class], ['builder_id', Builder::class], ['project_id', Project::class],
+    ['enquiry_id', Enquiry::class], ['quotation_id', Quotation::class],
+]);
+
+test('an enquiry is named after its customer when it has no contact', function () {
+    $customer = Customer::factory()->create(['branch_id' => $this->branch->id, 'name' => 'Acme']);
+    $enquiry = Enquiry::factory()->create(['branch_id' => $this->branch->id, 'customer_id' => $customer->id, 'contact_id' => null]);
+    Task::factory()->create(['enquiry_id' => $enquiry->id]);
+
+    $this->actingAs($this->admin)->get(route('tasks.index'))
+        ->assertInertia(fn ($page) => $page->where('tasks.0.links.0.name', "#{$enquiry->id} — Acme"));
 });

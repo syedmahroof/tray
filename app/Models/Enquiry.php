@@ -14,14 +14,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property int $branch_id
- * @property int $contact_id
+ * @property int|null $customer_id
+ * @property int|null $contact_id
  * @property int|null $project_id
  * @property int|null $product_id
  * @property int|null $assigned_to
  * @property string $status
  * @property string|null $source
  * @property string|null $remarks
- * @property-read Contact $contact
+ * @property-read Customer|null $customer
+ * @property-read Contact|null $contact
  * @property-read Project|null $project
  * @property-read Product|null $product
  * @property-read User|null $assignee

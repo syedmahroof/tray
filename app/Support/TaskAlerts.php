@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 class TaskAlerts
 {
     /**
-     * @return array{items: list<array{id: int, title: string, customer: string|null, from: string|null}>, total: int}
+     * @return array{items: list<array{id: int, title: string, about: string|null, from: string|null}>, total: int}
      */
     public static function forUser(?User $user, int $limit = 5): array
     {
@@ -27,11 +27,11 @@ class TaskAlerts
             ->where(fn (Builder $query) => $query->whereNull('created_by')->orWhere('created_by', '!=', $user->id));
 
         return [
-            'items' => array_values($query->clone()->with(['customer:id,name', 'creator:id,name'])->latest('id')->limit($limit)->get()
+            'items' => array_values($query->clone()->with([...TaskLinks::relations(), 'creator:id,name'])->latest('id')->limit($limit)->get()
                 ->map(fn (Task $task): array => [
                     'id' => $task->id,
                     'title' => $task->title,
-                    'customer' => $task->customer?->name,
+                    'about' => implode(', ', array_column(TaskLinks::forTask($task, $user), 'name')) ?: null,
                     'from' => $task->creator?->name,
                 ])->all()),
             'total' => $query->count(),

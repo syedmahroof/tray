@@ -2,6 +2,7 @@
 
 use App\Models\Branch;
 use App\Models\Customer;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -13,6 +14,7 @@ beforeEach(function () {
     $this->admin = User::factory()->create(['branch_id' => $branch->id, 'name' => 'Anu Admin']);
     $this->admin->assignRole('Admin');
     $this->customer = Customer::factory()->create(['branch_id' => $branch->id, 'name' => 'Acme Traders']);
+    $this->project = Project::factory()->create(['branch_id' => $branch->id, 'name' => 'Sky Tower']);
     $this->actingAs($this->admin);
 });
 
@@ -20,16 +22,20 @@ test('a task is created for a customer, assigned, and dragged to done', function
     $page = visit('/tasks');
     $page->click('@new-task')
         ->fill('title', 'Send statement')
-        ->click('Select a customer')
+        ->click('[data-test="task-link-customer"] button')
         ->click('[role="option"]:has-text("Acme Traders")')
+        ->click('[data-test="task-link-project"] button')
+        ->click('[role="option"]:has-text("Sky Tower")')
         ->click('Select a person')
         ->click('[role="option"]:has-text("Anu Admin")')
         ->click('@save-task')
         ->assertSee('Task created.')
-        ->assertSee('Acme Traders');
+        ->assertSee('Acme Traders')
+        ->assertSee('Sky Tower');
 
     $task = Task::query()->sole();
     expect($task->customer_id)->toBe($this->customer->id)
+        ->and($task->project_id)->toBe($this->project->id)
         ->and($task->assigned_to)->toBe($this->admin->id);
 
     $page->screenshot(true, 'task-board');
@@ -54,7 +60,8 @@ test('a task can be moved and edited from its menu, without dragging', function 
 
     $page->click("@task-menu-{$task->id}")
         ->click('Edit')
-        ->fill('title', 'Send December statement')
+        ->screenshot(true, 'task-edit');
+    $page->fill('title', 'Send December statement')
         ->click('@save-task')
         ->assertSee('Task updated.')
         ->assertSee('Send December statement')

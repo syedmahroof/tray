@@ -146,15 +146,31 @@ export type EnquiryStatusCount = { status: EnquiryStatus; count: number };
 
 export type TaskStatus = 'todo' | 'in_progress' | 'done';
 
+/** What a task can be about; mirrors TaskLinks::KINDS. */
+export type TaskLinkKind =
+    | 'customer'
+    | 'contact'
+    | 'builder'
+    | 'project'
+    | 'enquiry'
+    | 'quotation';
+
+export type TaskLink = {
+    kind: TaskLinkKind;
+    id: number;
+    name: string;
+    /** Only there when the user may open the record. */
+    url: string | null;
+};
+
 export type Task = {
     id: number;
     title: string;
     description: string | null;
-    customer_id: number | null;
     assigned_to: number | null;
     due_date: string | null;
     status: TaskStatus;
-    customer: NamedOption | null;
+    links: TaskLink[];
     assignee: NamedOption | null;
     creator: NamedOption | null;
 };

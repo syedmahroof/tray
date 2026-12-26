@@ -66,10 +66,10 @@ const formatRemindAt = (remindAt: string) =>
                             task.title
                         }}</span>
                         <p
-                            v-if="task.customer"
+                            v-if="task.about"
                             class="text-xs text-muted-foreground"
                         >
-                            {{ task.customer }}
+                            {{ task.about }}
                         </p>
                         <p
                             v-if="task.from"

@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
+    Building,
     CalendarDays,
+    ClipboardList,
     EllipsisVertical,
+    FileText,
+    HardHat,
+    IdCard,
     Pencil,
     Plus,
     Trash2,
@@ -37,7 +42,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { show as showCustomer } from '@/routes/customers';
 import {
     destroy,
     index,
@@ -45,12 +49,13 @@ import {
     store,
     update,
 } from '@/routes/tasks';
-import type { NamedOption, Task, TaskStatus } from '@/types';
+import type { NamedOption, Task, TaskLinkKind, TaskStatus } from '@/types';
 
 const props = defineProps<{
     tasks: Task[];
     doneLimit: number;
-    customers: NamedOption[];
+    /** The records of each kind the user may pick; loads after the board. */
+    linkOptions?: Partial<Record<TaskLinkKind, NamedOption[]>>;
     users: NamedOption[];
     filters: { assigned_to?: string | number | null };
 }>();
@@ -137,30 +142,50 @@ const onDrop = (status: TaskStatus) => {
 
 const formOpen = ref(false);
 const editing = ref<Task | null>(null);
-const customerId = ref<string | undefined>();
+const linkIds = ref<Partial<Record<TaskLinkKind, string>>>({});
 const assignedTo = ref<string | undefined>();
 
 const openForm = (task: Task | null = null) => {
     editing.value = task;
-    customerId.value = task?.customer_id ? String(task.customer_id) : undefined;
+    linkIds.value = Object.fromEntries(
+        task?.links.map((link) => [link.kind, String(link.id)]) ?? [],
+    );
     assignedTo.value = task?.assigned_to ? String(task.assigned_to) : undefined;
     formOpen.value = true;
 };
 
-const canOpenCustomer = (id: number) =>
-    permissions.value.includes('customers.view') &&
-    props.customers.some((customer) => customer.id === id);
+const linkKinds: Record<
+    TaskLinkKind,
+    { label: string; icon: typeof UserRound; color: string }
+> = {
+    customer: { label: 'Customer', icon: UserRound, color: '#65a30d' },
+    contact: { label: 'Contact', icon: IdCard, color: '#2563eb' },
+    builder: { label: 'Builder', icon: HardHat, color: '#ea580c' },
+    project: { label: 'Project', icon: Building, color: '#4f46e5' },
+    enquiry: { label: 'Enquiry', icon: ClipboardList, color: '#d97706' },
+    quotation: { label: 'Quotation', icon: FileText, color: '#4f46e5' },
+};
 
-/** The task's own customer may be in a branch whose customers are not listed. */
-const customerOptions = computed(() => {
-    const current = editing.value?.customer;
+/**
+ * A picker for each kind. The task's own record is always offered, even when
+ * it is in a branch whose records are not listed, so saving never drops it.
+ */
+const linkFields = computed(() =>
+    (Object.keys(linkKinds) as TaskLinkKind[]).map((kind) => {
+        const listed = props.linkOptions?.[kind] ?? [];
+        const current = editing.value?.links.find((link) => link.kind === kind);
 
-    return toOptions(
-        current && !props.customers.some(({ id }) => id === current.id)
-            ? [current, ...props.customers]
-            : props.customers,
-    );
-});
+        return {
+            kind,
+            label: linkKinds[kind].label,
+            options: toOptions(
+                current && !listed.some(({ id }) => id === current.id)
+                    ? [current, ...listed]
+                    : listed,
+            ),
+        };
+    }),
+);
 
 const pendingDelete = ref<Task | null>(null);
 const deleteOpen = computed({
@@ -328,24 +353,33 @@ const isOverdue = (task: Task) =>
                                 {{ task.description }}
                             </p>
 
-                            <p
-                                v-if="task.customer"
-                                class="flex items-center gap-1.5 text-xs"
-                            >
-                                <UserRound
-                                    class="size-3.5 shrink-0 text-[#65a30d]"
-                                />
-                                <Link
-                                    v-if="canOpenCustomer(task.customer.id)"
-                                    :href="showCustomer(task.customer.id)"
-                                    class="min-w-0 break-words hover:underline"
+                            <ul v-if="task.links.length" class="space-y-1">
+                                <li
+                                    v-for="link in task.links"
+                                    :key="link.kind"
+                                    class="flex items-center gap-1.5 text-xs"
+                                    :title="linkKinds[link.kind].label"
                                 >
-                                    {{ task.customer.name }}
-                                </Link>
-                                <span v-else class="min-w-0 break-words">{{
-                                    task.customer.name
-                                }}</span>
-                            </p>
+                                    <component
+                                        :is="linkKinds[link.kind].icon"
+                                        class="size-3.5 shrink-0"
+                                        :style="{
+                                            color: linkKinds[link.kind].color,
+                                        }"
+                                        :aria-label="linkKinds[link.kind].label"
+                                    />
+                                    <Link
+                                        v-if="link.url"
+                                        :href="link.url"
+                                        class="min-w-0 break-words hover:underline"
+                                    >
+                                        {{ link.name }}
+                                    </Link>
+                                    <span v-else class="min-w-0 break-words">{{
+                                        link.name
+                                    }}</span>
+                                </li>
+                            </ul>
 
                             <div
                                 class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
@@ -433,16 +467,34 @@ const isOverdue = (task: Task) =>
                         <InputError :message="errors.title" />
                     </div>
 
-                    <div class="grid gap-2">
-                        <Label>Customer</Label>
-                        <Combobox
-                            v-model="customerId"
-                            name="customer_id"
-                            :options="customerOptions"
-                            placeholder="Select a customer"
-                        />
-                        <InputError :message="errors.customer_id" />
-                    </div>
+                    <fieldset class="space-y-2">
+                        <legend class="text-sm font-medium">
+                            About (optional)
+                        </legend>
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <div
+                                v-for="field in linkFields"
+                                :key="field.kind"
+                                class="min-w-0"
+                                :data-test="`task-link-${field.kind}`"
+                            >
+                                <Combobox
+                                    v-model="linkIds[field.kind]"
+                                    :name="`${field.kind}_id`"
+                                    :options="field.options"
+                                    :placeholder="field.label"
+                                    :empty-text="
+                                        linkOptions
+                                            ? 'No results found.'
+                                            : 'Loading…'
+                                    "
+                                />
+                                <InputError
+                                    :message="errors[`${field.kind}_id`]"
+                                />
+                            </div>
+                        </div>
+                    </fieldset>
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="grid content-start gap-2">
