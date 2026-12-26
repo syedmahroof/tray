@@ -30,7 +30,12 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { basisFor, impliedFreight, usesMrp } from '@/lib/products';
+import {
+    basisFor,
+    DEFAULT_RATE_TIER,
+    impliedFreight,
+    usesMrp,
+} from '@/lib/products';
 import type { PriceBasis } from '@/lib/products';
 import { index, show, store, update } from '@/routes/quotations';
 import type {
@@ -48,6 +53,7 @@ type ContactOption = NamedOption & {
     phone: string | null;
     email: string | null;
     gst_number?: string | null;
+    rate_tier?: RateTier | null;
     contact_type: NamedOption | null;
 };
 
@@ -70,9 +76,13 @@ const props = defineProps<{
     projects: (NamedOption & {
         address?: string | null;
         gst_number?: string | null;
+        rate_tier?: RateTier | null;
     })[];
     enquiries: NamedOption[];
-    builders: (NamedOption & { gst_number?: string | null })[];
+    builders: (NamedOption & {
+        gst_number?: string | null;
+        rate_tier?: RateTier | null;
+    })[];
     products: QuotationProductOption[];
     statuses: string[];
     rateTiers: Record<RateTier, string>;
@@ -114,7 +124,7 @@ const unitOptions = (unit: string): string[] =>
 /** The GST rate a line starts on until a product or the user sets one. */
 const DEFAULT_GST = 18;
 
-const emptyItem = (rateTier: QuotationLineRateTier = 'SR') => ({
+const emptyItem = (rateTier: QuotationLineRateTier) => ({
     product_id: undefined as string | undefined,
     description: '',
     hsn_code: '',
@@ -149,6 +159,11 @@ const startingDefaults =
         String(props.quotation?.branch_id ?? props.defaultBranchId ?? '')
     ];
 
+/** Quotations saved without a price type still open at SR, as they always have. */
+const startingTier: RateTier = props.quotation
+    ? (props.quotation.rate_tier ?? 'SR')
+    : DEFAULT_RATE_TIER;
+
 const form = useForm({
     customer_id: idString(
         props.quotation?.customer_id ?? props.defaults?.customer_id,
@@ -167,7 +182,7 @@ const form = useForm({
     ),
     gstin: props.quotation?.gstin ?? '',
     supply_type: props.quotation?.supply_type ?? 'intra',
-    rate_tier: (props.quotation?.rate_tier ?? 'SR') as RateTier,
+    rate_tier: startingTier,
     quotation_date:
         props.quotation?.quotation_date ??
         new Date().toISOString().slice(0, 10),
@@ -196,8 +211,7 @@ const form = useForm({
                   quantity: item.quantity,
                   unit: item.unit ?? productUnit(item.product_id),
                   rate_tier: (item.rate_tier ??
-                      props.quotation?.rate_tier ??
-                      'SR') as QuotationLineRateTier,
+                      startingTier) as QuotationLineRateTier,
                   price_basis: (item.price_basis ?? '') as RateBasis | '',
                   list_price: item.list_price ?? '',
                   price_percent: plainNumber(item.price_percent),
@@ -206,7 +220,7 @@ const form = useForm({
                       Number(item.tax_percentage ?? DEFAULT_GST),
                   ),
               }))
-            : [emptyItem((props.quotation?.rate_tier ?? 'SR') as RateTier)],
+            : [emptyItem(startingTier)],
 });
 
 /** Records created on the spot from this form, e.g. one-time parties. */
@@ -219,10 +233,7 @@ const addedRecords = reactive<Record<QuickRecordKind, QuickRecord[]>>({
 
 const allCustomers = computed(() => [
     ...props.customers,
-    ...addedRecords.customer.map((customer) => ({
-        ...customer,
-        rate_tier: customer.rate_tier as RateTier | null,
-    })),
+    ...addedRecords.customer,
 ]);
 
 const customerOptions = computed(() =>
@@ -592,21 +603,50 @@ followSuggestion('gstin', () => suggestedGstin.value);
 followSuggestion('site_address', () => suggestedSiteAddress.value);
 
 /**
- * Choosing a customer who has a price type of their own switches the
- * quotation to it, which re-prices the lines through the watcher above.
- * It can still be changed by hand for this one quotation.
+ * The linked record whose customer type prices the quotation: the customer,
+ * else the contact, builder or project, whichever has one first.
  */
-watch(
-    () => form.customer_id,
-    (customerId) => {
-        const tier = allCustomers.value.find(
-            (customer) => String(customer.id) === customerId,
-        )?.rate_tier;
+const pricingParty = computed(() => {
+    const parties: [
+        kind: string,
+        records: { id: number; rate_tier?: RateTier | null }[],
+        id: string | undefined,
+    ][] = [
+        ['customer', allCustomers.value, form.customer_id],
+        ['contact', allContacts.value, form.contact_id],
+        ['builder', allBuilders.value, form.builder_id],
+        ['project', allProjects.value, form.project_id],
+    ];
+
+    for (const [kind, records, id] of parties) {
+        const tier = id
+            ? records.find((record) => String(record.id) === id)?.rate_tier
+            : null;
 
         if (tier) {
-            form.rate_tier = tier;
+            return { key: `${kind}-${id}`, tier };
+        }
+    }
+
+    return null;
+});
+
+/**
+ * Linking a record with a customer type switches the quotation to it, which
+ * re-prices the lines through the watcher above. It can still be changed by
+ * hand for this one quotation. With no type on anyone linked, a new quotation
+ * is at the default. A saved quotation opens at its own price type.
+ */
+watch(
+    () => pricingParty.value?.key,
+    () => {
+        if (pricingParty.value) {
+            form.rate_tier = pricingParty.value.tier;
+        } else if (!props.quotation) {
+            form.rate_tier = DEFAULT_RATE_TIER;
         }
     },
+    { immediate: !props.quotation },
 );
 
 /** What the lines come to before any agent commission. */

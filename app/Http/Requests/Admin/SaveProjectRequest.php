@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Concerns\ValidatesRateTier;
 use App\Models\Builder;
 use App\Models\Contact;
 use App\Models\Product;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
 
 class SaveProjectRequest extends FormRequest
 {
+    use ValidatesRateTier;
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -45,6 +48,7 @@ class SaveProjectRequest extends FormRequest
             'owner_phone' => ['required', 'string', 'max:255'],
             'owner_email' => ['nullable', 'email', 'max:255'],
             'gst_number' => ['nullable', 'string', 'max:20'],
+            ...$this->rateTierRules(),
             'pincode' => ['nullable', 'string', 'max:255'],
             'expected_maturity' => ['required', 'date'],
             'preferred_material' => ['nullable', 'string', 'max:255'],

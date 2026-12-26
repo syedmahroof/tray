@@ -27,6 +27,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { rateTierLabel } from '@/lib/products';
 import { formatDate } from '@/lib/utils';
 import { edit, index, show } from '@/routes/builders';
 import { show as showProject } from '@/routes/projects';
@@ -163,6 +164,18 @@ const permissions = computed(() => usePage().props.auth.permissions);
                         <p class="text-sm text-muted-foreground">GST Number</p>
                         <p class="text-sm font-medium">
                             {{ builder.gst_number ?? '—' }}
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-muted-foreground">
+                            Customer Type
+                        </p>
+                        <p class="text-sm font-medium">
+                            {{
+                                builder.rate_tier
+                                    ? rateTierLabel(builder.rate_tier)
+                                    : '—'
+                            }}
                         </p>
                     </div>
                     <div>

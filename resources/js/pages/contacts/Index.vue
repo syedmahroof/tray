@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/table';
 import { useRouteLocationFilters } from '@/composables/useRouteLocationFilters';
 import { asFilterOptions, dateFilter, pickedFilter } from '@/lib/activeFilters';
+import { RATE_TIER_OPTIONS } from '@/lib/products';
 import { formatDate } from '@/lib/utils';
 import { noVisitPeriodOptions } from '@/lib/visitFilters';
 import { show as analyticsShow } from '@/routes/analytics';
@@ -84,6 +85,7 @@ const props = defineProps<{
         district_id?: string | number;
         location_id?: string | number;
         route_id?: string | number;
+        rate_tier?: string;
     };
     stats: {
         total: number;
@@ -121,6 +123,7 @@ const createdBy = ref(
 const createdFrom = ref(props.filters.created_from ?? '');
 const createdTo = ref(props.filters.created_to ?? '');
 const noVisitWithin = ref(props.filters.no_visit_within ?? 'all');
+const rateTier = ref(props.filters.rate_tier ?? 'all');
 const { place, placeQuery, placeIsActive, activePlaces, resetPlace } =
     useRouteLocationFilters(props.filters);
 
@@ -142,6 +145,7 @@ const updateFilters = () => {
             created_to: createdTo.value || undefined,
             no_visit_within:
                 noVisitWithin.value !== 'all' ? noVisitWithin.value : undefined,
+            rate_tier: rateTier.value !== 'all' ? rateTier.value : undefined,
             ...placeQuery.value,
         },
         {
@@ -162,6 +166,7 @@ const hasActiveFilters = computed(
         createdFrom.value !== '' ||
         createdTo.value !== '' ||
         noVisitWithin.value !== 'all' ||
+        rateTier.value !== 'all' ||
         placeIsActive.value,
 );
 
@@ -178,6 +183,7 @@ const activeFilters = computed(() => [
     ...pickedFilter('Not visited in', noVisitWithin, noVisitOptions),
     ...dateFilter('Created from', createdFrom),
     ...dateFilter('Created to', createdTo),
+    ...pickedFilter('Customer type', rateTier, RATE_TIER_OPTIONS),
     ...activePlaces(props),
 ]);
 
@@ -190,6 +196,7 @@ const clearFilters = () => {
     createdFrom.value = '';
     createdTo.value = '';
     noVisitWithin.value = 'all';
+    rateTier.value = 'all';
     resetPlace();
     updateFilters();
 };
@@ -213,6 +220,7 @@ const exportUrl = computed(() =>
             created_to: createdTo.value || undefined,
             no_visit_within:
                 noVisitWithin.value !== 'all' ? noVisitWithin.value : undefined,
+            rate_tier: rateTier.value !== 'all' ? rateTier.value : undefined,
             ...placeQuery.value,
         },
     }),
@@ -339,6 +347,13 @@ const confirmDelete = (contact: ContactListItem) => {
                             type="date"
                             aria-label="Created to"
                             @change="updateFilters" /></FilterField
+                    ><FilterField label="Customer type"
+                        ><FilterSelect
+                            v-model="rateTier"
+                            :options="RATE_TIER_OPTIONS"
+                            all-label="All customer types"
+                            data-test="rate-tier-filter"
+                            @change="updateFilters" /></FilterField
                     ><RouteLocationFilters
                         v-model="place"
                         :countries="countries"
@@ -356,6 +371,7 @@ const confirmDelete = (contact: ContactListItem) => {
                             <TableHead class="w-12">S.No.</TableHead>
                             <TableHead>Name</TableHead>
                             <TableHead>Type</TableHead>
+                            <TableHead>Customer type</TableHead>
                             <TableHead>Contact</TableHead>
                             <TableHead>Location</TableHead>
                             <TableHead>Address</TableHead>
@@ -384,6 +400,9 @@ const confirmDelete = (contact: ContactListItem) => {
                             </TableCell>
                             <TableCell>{{
                                 contact.contact_type.name
+                            }}</TableCell>
+                            <TableCell>{{
+                                contact.rate_tier ?? '—'
                             }}</TableCell>
                             <TableCell>
                                 <div><PhoneLink :phone="contact.phone" /></div>
@@ -468,7 +487,7 @@ const confirmDelete = (contact: ContactListItem) => {
                         </TableRow>
                         <TableRow v-if="contacts.data.length === 0">
                             <TableCell
-                                :colspan="9"
+                                :colspan="10"
                                 class="text-center text-muted-foreground"
                             >
                                 No contacts yet.

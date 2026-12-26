@@ -472,8 +472,8 @@ class QuotationController extends Controller
             // A quotation can be raised on a party from any branch, so the
             // pickers list every branch's records.
             'customers' => Customer::withoutGlobalScope(BranchScope::class)->orderBy('name')->get(['id', 'name', 'rate_tier', 'gst_number']),
-            'contacts' => Contact::withoutGlobalScope(BranchScope::class)->with('contactType:id,name')->orderBy('name')->get(['id', 'name', 'contact_type_id', 'phone', 'email', 'gst_number']),
-            'projects' => Project::withoutGlobalScope(BranchScope::class)->orderBy('name')->get(['id', 'name', 'address', 'gst_number']),
+            'contacts' => Contact::withoutGlobalScope(BranchScope::class)->with('contactType:id,name')->orderBy('name')->get(['id', 'name', 'contact_type_id', 'phone', 'email', 'gst_number', 'rate_tier']),
+            'projects' => Project::withoutGlobalScope(BranchScope::class)->orderBy('name')->get(['id', 'name', 'address', 'gst_number', 'rate_tier']),
             'enquiries' => Enquiry::withoutGlobalScope(BranchScope::class)
                 ->with(['contact' => fn ($query) => $query->withoutGlobalScope(BranchScope::class)->select(['id', 'name'])])
                 ->latest()->get(['id', 'contact_id', 'project_id'])
@@ -482,7 +482,7 @@ class QuotationController extends Controller
                     'name' => "#{$enquiry->id} — ".($enquiry->contact?->name ?? __('Enquiry')),
                 ]),
             'recordFormOptions' => $this->recordFormOptions(),
-            'builders' => Builder::withoutGlobalScope(BranchScope::class)->orderBy('name')->get(['id', 'name', 'gst_number']),
+            'builders' => Builder::withoutGlobalScope(BranchScope::class)->orderBy('name')->get(['id', 'name', 'gst_number', 'rate_tier']),
             'products' => $this->productOptions($keepProductIds),
             'statuses' => Quotation::STATUSES,
             'rateTiers' => ProductBranchPrice::RATE_TIERS,

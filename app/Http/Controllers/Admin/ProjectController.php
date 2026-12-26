@@ -80,6 +80,7 @@ class ProjectController extends Controller
                 'branch_id' => $request->input('branch_id'),
                 'builder_id' => $builderId,
                 ...RouteLocationFilter::filters($request),
+                'rate_tier' => $request->input('rate_tier'),
                 'project_category_id' => $categoryId,
                 'status' => $status,
                 'product_id' => $productId,
@@ -145,6 +146,7 @@ class ProjectController extends Controller
             $project->name,
             $project->builder?->name,
             $project->projectCategory->name,
+            $project->rate_tier,
             ucfirst($project->status),
             $project->owner_name,
             $project->location,
@@ -155,7 +157,7 @@ class ProjectController extends Controller
 
         return Excel::download(
             new GenericSheetExport(
-                ['Name', 'Builder', 'Category', 'Status', 'Owner', 'Location', 'Assigned To', 'Created By', 'Created At'],
+                ['Name', 'Builder', 'Category', 'Customer Type', 'Status', 'Owner', 'Location', 'Assigned To', 'Created By', 'Created At'],
                 $rows,
             ),
             'projects.xlsx',
@@ -183,6 +185,7 @@ class ProjectController extends Controller
             })
             ->when($request->input('builder_id'), fn ($query, $value) => $query->where('builder_id', $value))
             ->pipe(fn ($query) => RouteLocationFilter::apply($query, $request))
+            ->when($request->input('rate_tier'), fn ($query, $value) => $query->where('rate_tier', $value))
             ->when($request->input('project_category_id'), fn ($query, $value) => $query->where('project_category_id', $value))
             ->when($request->input('status'), fn ($query, $value) => $query->where('status', $value))
             ->when($request->input('product_id'), fn ($query, $value) => $query->whereHas('products', fn ($q) => $q->where('products.id', $value)))
@@ -259,7 +262,7 @@ class ProjectController extends Controller
         $project->projectContacts()->createMany($request->validated('project_contacts', []));
 
         if ($request->expectsJson()) {
-            return response()->json($project->only(['id', 'name', 'branch_id', 'gst_number', 'address']), 201);
+            return response()->json($project->only(['id', 'name', 'branch_id', 'gst_number', 'rate_tier', 'address']), 201);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project created.')]);

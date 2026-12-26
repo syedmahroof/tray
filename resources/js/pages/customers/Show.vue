@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTabQuery } from '@/composables/useTabQuery';
-import { RATE_TIERS } from '@/lib/products';
+import { rateTierLabel } from '@/lib/products';
 import { edit, index, show } from '@/routes/customers';
 import {
     create as createEnquiry,
@@ -171,13 +171,13 @@ const activeTab = useTabQuery(
                         </div>
                         <div>
                             <p class="text-sm text-muted-foreground">
-                                Price Type
+                                Customer Type
                             </p>
                             <p class="text-sm font-medium">
                                 {{
                                     customer.rate_tier
-                                        ? `${customer.rate_tier} — ${RATE_TIERS[customer.rate_tier]}`
-                                        : 'No default'
+                                        ? rateTierLabel(customer.rate_tier)
+                                        : '—'
                                 }}
                             </p>
                         </div>

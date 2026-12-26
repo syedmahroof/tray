@@ -43,6 +43,7 @@ class CustomerController extends Controller
                 ->when($assignedTo, fn ($query) => $query->where('assigned_to', $assignedTo))
                 ->when($createdBy, fn ($query) => $query->where('created_by', $createdBy))
                 ->pipe(fn ($query) => RouteLocationFilter::apply($query, $request))
+                ->when($request->input('rate_tier'), fn ($query, $value) => $query->where('rate_tier', $value))
                 ->orderBy('name')
                 ->paginate(15)
                 ->withQueryString(),
@@ -56,6 +57,7 @@ class CustomerController extends Controller
                 'assigned_to' => $assignedTo,
                 'created_by' => $createdBy,
                 ...RouteLocationFilter::filters($request),
+                'rate_tier' => $request->input('rate_tier'),
             ],
         ]);
     }

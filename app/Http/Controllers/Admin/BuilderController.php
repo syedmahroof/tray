@@ -51,6 +51,7 @@ class BuilderController extends Controller
                 })
                 ->when($assignedTo, fn ($query) => $query->where('assigned_to', $assignedTo))
                 ->pipe(fn ($query) => RouteLocationFilter::apply($query, $request))
+                ->when($request->input('rate_tier'), fn ($query, $value) => $query->where('rate_tier', $value))
                 ->when($createdBy, fn ($query) => $query->where('created_by', $createdBy))
                 ->when($createdFrom, fn ($query) => $query->whereDate('created_at', '>=', $createdFrom))
                 ->when($createdTo, fn ($query) => $query->whereDate('created_at', '<=', $createdTo))
@@ -69,6 +70,7 @@ class BuilderController extends Controller
                 'search' => $search,
                 'branch_id' => $request->input('branch_id'),
                 ...RouteLocationFilter::filters($request),
+                'rate_tier' => $request->input('rate_tier'),
                 'assigned_to' => $assignedTo,
                 'created_by' => $createdBy,
                 'created_from' => $createdFrom,
@@ -98,6 +100,7 @@ class BuilderController extends Controller
             })
             ->when($request->input('assigned_to'), fn ($query, $value) => $query->where('assigned_to', $value))
             ->pipe(fn ($query) => RouteLocationFilter::apply($query, $request))
+            ->when($request->input('rate_tier'), fn ($query, $value) => $query->where('rate_tier', $value))
             ->when($request->input('created_by'), fn ($query, $value) => $query->where('created_by', $value))
             ->when($request->input('created_from'), fn ($query, $value) => $query->whereDate('created_at', '>=', $value))
             ->when($request->input('created_to'), fn ($query, $value) => $query->whereDate('created_at', '<=', $value))
@@ -109,6 +112,7 @@ class BuilderController extends Controller
 
         $rows = $builders->map(fn (Builder $builder): array => [
             $builder->name,
+            $builder->rate_tier,
             $builder->contact_person,
             $builder->phone,
             $builder->email,
@@ -122,7 +126,7 @@ class BuilderController extends Controller
 
         return Excel::download(
             new GenericSheetExport(
-                ['Name', 'Contact Person', 'Phone', 'Email', 'Location', 'Route', 'Status', 'Assigned To', 'Created By', 'Created At'],
+                ['Name', 'Customer Type', 'Contact Person', 'Phone', 'Email', 'Location', 'Route', 'Status', 'Assigned To', 'Created By', 'Created At'],
                 $rows,
             ),
             'builders.xlsx',
@@ -160,7 +164,7 @@ class BuilderController extends Controller
         });
 
         if ($request->expectsJson()) {
-            return response()->json($builder->only(['id', 'name', 'branch_id', 'gst_number']), 201);
+            return response()->json($builder->only(['id', 'name', 'branch_id', 'gst_number', 'rate_tier']), 201);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Builder created.')]);

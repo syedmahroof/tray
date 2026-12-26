@@ -4,6 +4,7 @@ import AdditionalContacts from '@/components/AdditionalContacts.vue';
 import Combobox from '@/components/Combobox.vue';
 import InputError from '@/components/InputError.vue';
 import LocationSelect from '@/components/LocationSelect.vue';
+import RateTierSelect from '@/components/RateTierSelect.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -90,11 +91,13 @@ const userOptions = computed(() =>
                 <InputError :message="errors.email" />
             </div>
 
-            <div class="grid gap-2">
+            <div class="grid content-start gap-2">
                 <Label :for="`${idPrefix}gst_number`">GST Number</Label>
                 <Input :id="`${idPrefix}gst_number`" name="gst_number" />
                 <InputError :message="errors.gst_number" />
             </div>
+
+            <RateTierSelect :id-prefix="idPrefix" :error="errors.rate_tier" />
 
             <div class="grid gap-2 sm:col-span-2 lg:col-span-3">
                 <Label :for="`${idPrefix}address`">Address *</Label>

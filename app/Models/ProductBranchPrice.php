@@ -49,14 +49,14 @@ class ProductBranchPrice extends Model
 
     /**
      * The rate tiers carried by every price row, mapping the key used in the
-     * source price list to its human label.
+     * source price list to its human label, in the order they are offered.
      *
      * @var array<string, string>
      */
     public const array RATE_TIERS = [
-        'SR' => 'Stockist Rate',
-        'PR' => 'Project Rate',
         'CR' => 'Counter Rate',
+        'PR' => 'Project Rate',
+        'SR' => 'Stockist Rate',
     ];
 
     /**

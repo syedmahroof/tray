@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Concerns\ValidatesRateTier;
 use App\Models\User;
 use App\Rules\InCompany;
 use App\Support\BranchAccess;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 class SaveBuilderRequest extends FormRequest
 {
+    use ValidatesRateTier;
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -24,6 +27,7 @@ class SaveBuilderRequest extends FormRequest
             'phone' => ['required', 'string', 'max:30'],
             'email' => ['required', 'email', 'max:255'],
             'gst_number' => ['nullable', 'string', 'max:20'],
+            ...$this->rateTierRules(),
             'address' => ['required', 'string', 'max:1000'],
             'country_id' => ['nullable', Rule::exists('countries', 'id')],
             'state_id' => ['required', Rule::exists('states', 'id')],

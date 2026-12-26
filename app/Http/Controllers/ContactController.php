@@ -51,6 +51,7 @@ class ContactController extends Controller
                 })
                 ->when($contactTypeId, fn ($query) => $query->where('contact_type_id', $contactTypeId))
                 ->pipe(fn ($query) => RouteLocationFilter::apply($query, $request))
+                ->when($request->input('rate_tier'), fn ($query, $value) => $query->where('rate_tier', $value))
                 ->when($assignedTo, fn ($query) => $query->where('assigned_to', $assignedTo))
                 ->when($createdBy, fn ($query) => $query->where('created_by', $createdBy))
                 ->when($createdFrom, fn ($query) => $query->whereDate('created_at', '>=', $createdFrom))
@@ -70,6 +71,7 @@ class ContactController extends Controller
                 'branch_id' => $request->input('branch_id'),
                 'contact_type_id' => $contactTypeId,
                 ...RouteLocationFilter::filters($request),
+                'rate_tier' => $request->input('rate_tier'),
                 'assigned_to' => $assignedTo,
                 'created_by' => $createdBy,
                 'created_from' => $createdFrom,
@@ -111,6 +113,7 @@ class ContactController extends Controller
             })
             ->when($request->input('contact_type_id'), fn ($query, $value) => $query->where('contact_type_id', $value))
             ->pipe(fn ($query) => RouteLocationFilter::apply($query, $request))
+            ->when($request->input('rate_tier'), fn ($query, $value) => $query->where('rate_tier', $value))
             ->when($request->input('assigned_to'), fn ($query, $value) => $query->where('assigned_to', $value))
             ->when($request->user()->hasRole('Super Admin') && $request->input('created_by'), fn ($query, $value) => $query->where('created_by', $value))
             ->when($request->input('created_from'), fn ($query, $value) => $query->whereDate('created_at', '>=', $value))
@@ -124,6 +127,7 @@ class ContactController extends Controller
         $rows = $contacts->map(fn (Contact $contact): array => [
             $contact->name,
             $contact->contactType->name,
+            $contact->rate_tier,
             $contact->phone,
             $contact->email,
             $contact->assignee?->name,
@@ -133,7 +137,7 @@ class ContactController extends Controller
 
         return Excel::download(
             new GenericSheetExport(
-                ['Name', 'Type', 'Phone', 'Email', 'Assigned To', 'Created By', 'Created At'],
+                ['Name', 'Type', 'Customer Type', 'Phone', 'Email', 'Assigned To', 'Created By', 'Created At'],
                 $rows,
             ),
             'contacts.xlsx',
@@ -171,7 +175,7 @@ class ContactController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                ...$contact->only(['id', 'name', 'branch_id', 'gst_number', 'phone', 'email']),
+                ...$contact->only(['id', 'name', 'branch_id', 'gst_number', 'rate_tier', 'phone', 'email']),
                 'contact_type' => $contact->contactType()->first(['id', 'name']),
             ], 201);
         }

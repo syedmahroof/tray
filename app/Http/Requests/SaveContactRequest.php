@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesAdditionalContacts;
+use App\Http\Requests\Concerns\ValidatesRateTier;
 use App\Models\User;
 use App\Rules\InCompany;
 use App\Support\BranchAccess;
@@ -13,6 +14,7 @@ use Illuminate\Validation\Rule;
 class SaveContactRequest extends FormRequest
 {
     use ValidatesAdditionalContacts;
+    use ValidatesRateTier;
 
     /**
      * Get the validation rules that apply to the request.
@@ -27,6 +29,7 @@ class SaveContactRequest extends FormRequest
             'phone' => ['required', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'gst_number' => ['nullable', 'string', 'max:20'],
+            ...$this->rateTierRules(),
             'address' => ['required', 'string', 'max:1000'],
             'country_id' => ['nullable', Rule::exists('countries', 'id')],
             'state_id' => ['required', Rule::exists('states', 'id')],

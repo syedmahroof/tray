@@ -6,6 +6,7 @@ import Combobox from '@/components/Combobox.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import LocationSelect from '@/components/LocationSelect.vue';
+import RateTierSelect from '@/components/RateTierSelect.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,7 +17,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { RATE_TIERS, RATE_TIER_KEYS } from '@/lib/products';
 import { edit, index, show, update } from '@/routes/customers';
 import type { Branch, Country, Customer, NamedOption, Route } from '@/types';
 
@@ -93,32 +93,10 @@ const userOptions = computed(() =>
                     <InputError :message="errors.email" />
                 </div>
 
-                <div class="grid content-start gap-2">
-                    <Label for="rate_tier">Price Type</Label>
-                    <Select
-                        name="rate_tier"
-                        :default-value="customer.rate_tier ?? 'none'"
-                    >
-                        <SelectTrigger id="rate_tier" class="w-full">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="none">No default</SelectItem>
-                            <SelectItem
-                                v-for="tier in RATE_TIER_KEYS"
-                                :key="tier"
-                                :value="tier"
-                            >
-                                {{ tier }} — {{ RATE_TIERS[tier] }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <p class="text-xs text-muted-foreground">
-                        New quotations for this customer are priced at this
-                        rate.
-                    </p>
-                    <InputError :message="errors.rate_tier" />
-                </div>
+                <RateTierSelect
+                    :initial="customer.rate_tier"
+                    :error="errors.rate_tier"
+                />
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

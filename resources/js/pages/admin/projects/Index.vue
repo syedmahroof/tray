@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/table';
 import { useRouteLocationFilters } from '@/composables/useRouteLocationFilters';
 import { asFilterOptions, dateFilter, pickedFilter } from '@/lib/activeFilters';
+import { RATE_TIER_OPTIONS } from '@/lib/products';
 import { formatDate } from '@/lib/utils';
 import { noVisitPeriodOptions } from '@/lib/visitFilters';
 import { show as analyticsShow } from '@/routes/analytics';
@@ -98,6 +99,7 @@ const props = defineProps<{
         district_id?: string | number;
         location_id?: string | number;
         route_id?: string | number;
+        rate_tier?: string;
     };
 }>();
 
@@ -133,6 +135,7 @@ const createdBy = ref(
 const createdFrom = ref(props.filters.created_from ?? '');
 const createdTo = ref(props.filters.created_to ?? '');
 const noVisitWithin = ref(props.filters.no_visit_within ?? 'all');
+const rateTier = ref(props.filters.rate_tier ?? 'all');
 const { place, placeQuery, placeIsActive, activePlaces, resetPlace } =
     useRouteLocationFilters(props.filters);
 
@@ -154,6 +157,7 @@ const updateFilters = () => {
             created_to: createdTo.value || undefined,
             no_visit_within:
                 noVisitWithin.value !== 'all' ? noVisitWithin.value : undefined,
+            rate_tier: rateTier.value !== 'all' ? rateTier.value : undefined,
             ...placeQuery.value,
         },
         {
@@ -187,6 +191,7 @@ const hasActiveFilters = computed(
         createdFrom.value !== '' ||
         createdTo.value !== '' ||
         noVisitWithin.value !== 'all' ||
+        rateTier.value !== 'all' ||
         placeIsActive.value,
 );
 
@@ -224,6 +229,7 @@ const activeFilters = computed(() => [
     ...pickedFilter('Not visited in', noVisitWithin, noVisitOptions),
     ...dateFilter('Created from', createdFrom),
     ...dateFilter('Created to', createdTo),
+    ...pickedFilter('Customer type', rateTier, RATE_TIER_OPTIONS),
     ...activePlaces(props),
 ]);
 
@@ -240,6 +246,7 @@ const clearFilters = () => {
     createdFrom.value = '';
     createdTo.value = '';
     noVisitWithin.value = 'all';
+    rateTier.value = 'all';
     resetPlace();
     updateFilters();
 };
@@ -263,6 +270,7 @@ const exportUrl = computed(() =>
             created_to: createdTo.value || undefined,
             no_visit_within:
                 noVisitWithin.value !== 'all' ? noVisitWithin.value : undefined,
+            rate_tier: rateTier.value !== 'all' ? rateTier.value : undefined,
             ...placeQuery.value,
         },
     }),
@@ -429,6 +437,13 @@ const confirmDelete = (project: ProjectListItem) => {
                             type="date"
                             aria-label="Created to"
                             @change="updateFilters" /></FilterField
+                    ><FilterField label="Customer type"
+                        ><FilterSelect
+                            v-model="rateTier"
+                            :options="RATE_TIER_OPTIONS"
+                            all-label="All customer types"
+                            data-test="rate-tier-filter"
+                            @change="updateFilters" /></FilterField
                     ><RouteLocationFilters
                         v-model="place"
                         :countries="countries"
@@ -449,6 +464,7 @@ const confirmDelete = (project: ProjectListItem) => {
                             <TableHead>Location</TableHead>
                             <TableHead>Address</TableHead>
                             <TableHead>Category</TableHead>
+                            <TableHead>Customer type</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead>Assigned to</TableHead>
                             <TableHead>Created</TableHead>
@@ -496,6 +512,9 @@ const confirmDelete = (project: ProjectListItem) => {
                             </TableCell>
                             <TableCell>{{
                                 project.project_category?.name
+                            }}</TableCell>
+                            <TableCell>{{
+                                project.rate_tier ?? '—'
                             }}</TableCell>
                             <TableCell>
                                 <Badge
@@ -555,7 +574,7 @@ const confirmDelete = (project: ProjectListItem) => {
                         </TableRow>
                         <TableRow v-if="projects.data.length === 0">
                             <TableCell
-                                :colspan="10"
+                                :colspan="11"
                                 class="text-center text-muted-foreground"
                             >
                                 No projects yet.

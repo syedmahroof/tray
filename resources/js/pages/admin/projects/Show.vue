@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTabQuery } from '@/composables/useTabQuery';
+import { rateTierLabel } from '@/lib/products';
 import { formatDate } from '@/lib/utils';
 import { show as showContact } from '@/routes/contacts';
 import { show as showProduct } from '@/routes/products';
@@ -331,6 +332,18 @@ const activeTab = useTabQuery(
                                 </p>
                                 <p class="text-sm font-medium">
                                     {{ project.gst_number ?? '—' }}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-muted-foreground">
+                                    Customer Type
+                                </p>
+                                <p class="text-sm font-medium">
+                                    {{
+                                        project.rate_tier
+                                            ? rateTierLabel(project.rate_tier)
+                                            : '—'
+                                    }}
                                 </p>
                             </div>
                         </CardContent>

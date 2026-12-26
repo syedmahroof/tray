@@ -19,13 +19,13 @@ import { store as storeBuilder } from '@/routes/builders';
 import { store as storeContact } from '@/routes/contacts';
 import { quickStore as storeCustomer } from '@/routes/customers';
 import { store as storeProject } from '@/routes/projects';
-import type { NamedOption, RecordFormOptions } from '@/types';
+import type { NamedOption, RateTier, RecordFormOptions } from '@/types';
 
 export type QuickRecordKind = 'customer' | 'contact' | 'project' | 'builder';
 export type QuickRecord = NamedOption & {
     branch_id: number | null;
     gst_number: string | null;
-    rate_tier?: string | null;
+    rate_tier?: RateTier | null;
     address?: string | null;
     phone: string | null;
     email: string | null;

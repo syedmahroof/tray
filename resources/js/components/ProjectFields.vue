@@ -5,6 +5,7 @@ import Combobox from '@/components/Combobox.vue';
 import InputError from '@/components/InputError.vue';
 import LocationSelect from '@/components/LocationSelect.vue';
 import ProductMultiPicker from '@/components/ProductMultiPicker.vue';
+import RateTierSelect from '@/components/RateTierSelect.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -299,7 +300,7 @@ const removeProjectContact = (key: number) => {
                         <InputError :message="errors.owner_email" />
                     </div>
 
-                    <div class="grid gap-2">
+                    <div class="grid content-start gap-2">
                         <Label :for="`${idPrefix}gst_number`">GST Number</Label>
                         <Input
                             :id="`${idPrefix}gst_number`"
@@ -308,6 +309,11 @@ const removeProjectContact = (key: number) => {
                         />
                         <InputError :message="errors.gst_number" />
                     </div>
+
+                    <RateTierSelect
+                        :id-prefix="idPrefix"
+                        :error="errors.rate_tier"
+                    />
                 </CardContent>
             </Card>
 

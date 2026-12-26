@@ -3,14 +3,27 @@ import type { ProductPickerOption, RateBasis, RateTier } from '@/types';
 /** Units of measure used across the catalogue. */
 export const UNIT_OPTIONS = ['Mtr', 'Nos', 'Kg', 'Sqm', 'Ltr', 'Set'] as const;
 
-/** Rate tiers carried by every branch price row. */
+/** Rate tiers carried by every branch price row, in the order they are offered. */
 export const RATE_TIERS: Record<RateTier, string> = {
-    SR: 'Stockist Rate',
-    PR: 'Project Rate',
     CR: 'Counter Rate',
+    PR: 'Project Rate',
+    SR: 'Stockist Rate',
 };
 
+/** What a new quotation is priced at when nobody on it has a customer type. */
+export const DEFAULT_RATE_TIER: RateTier = 'CR';
+
 export const RATE_TIER_KEYS = Object.keys(RATE_TIERS) as RateTier[];
+
+/** A customer type written out, e.g. "PR — Project Rate". */
+export const rateTierLabel = (tier: RateTier): string =>
+    `${tier} — ${RATE_TIERS[tier]}`;
+
+/** The customer types a list can be filtered by. */
+export const RATE_TIER_OPTIONS = RATE_TIER_KEYS.map((tier) => ({
+    value: tier as string,
+    label: rateTierLabel(tier),
+}));
 
 /** How a price row works its tier percentages out, and what to call it. */
 export const RATE_BASES: Record<RateBasis, string> = {

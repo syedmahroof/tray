@@ -14,6 +14,7 @@ import { watchDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import BranchFilter from '@/components/BranchFilter.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
+import FilterField from '@/components/filters/FilterField.vue';
 import FilterSelect from '@/components/filters/FilterSelect.vue';
 import ListFilters from '@/components/filters/ListFilters.vue';
 import Heading from '@/components/Heading.vue';
@@ -33,6 +34,7 @@ import {
 } from '@/components/ui/table';
 import { useRouteLocationFilters } from '@/composables/useRouteLocationFilters';
 import { asFilterOptions, pickedFilter } from '@/lib/activeFilters';
+import { RATE_TIER_OPTIONS } from '@/lib/products';
 import { create, destroy, edit, index, show } from '@/routes/customers';
 import type {
     CustomerListItem,
@@ -70,6 +72,7 @@ const props = defineProps<{
         district_id?: string | number;
         location_id?: string | number;
         route_id?: string | number;
+        rate_tier?: string;
     };
 }>();
 
@@ -89,6 +92,7 @@ const assignedTo = ref(
 const createdBy = ref(
     props.filters.created_by ? String(props.filters.created_by) : 'all',
 );
+const rateTier = ref(props.filters.rate_tier ?? 'all');
 const { place, placeQuery, placeIsActive, activePlaces, resetPlace } =
     useRouteLocationFilters(props.filters);
 
@@ -101,6 +105,7 @@ const updateFilters = () => {
             assigned_to:
                 assignedTo.value !== 'all' ? assignedTo.value : undefined,
             created_by: createdBy.value !== 'all' ? createdBy.value : undefined,
+            rate_tier: rateTier.value !== 'all' ? rateTier.value : undefined,
             ...placeQuery.value,
         },
         {
@@ -117,6 +122,7 @@ const hasActiveFilters = computed(
         search.value !== '' ||
         assignedTo.value !== 'all' ||
         createdBy.value !== 'all' ||
+        rateTier.value !== 'all' ||
         placeIsActive.value,
 );
 
@@ -125,6 +131,7 @@ const userOptions = computed(() => asFilterOptions(props.users));
 /** The folded-away filters that are switched on. */
 const activeFilters = computed(() => [
     ...pickedFilter('Branch', branchId, asFilterOptions(props.branches)),
+    ...pickedFilter('Customer type', rateTier, RATE_TIER_OPTIONS),
     ...activePlaces(props),
 ]);
 
@@ -133,6 +140,7 @@ const clearFilters = () => {
     search.value = '';
     assignedTo.value = 'all';
     createdBy.value = 'all';
+    rateTier.value = 'all';
     resetPlace();
     updateFilters();
 };
@@ -217,7 +225,15 @@ const confirmDelete = (customer: CustomerListItem) => {
                         v-model="branchId"
                         :branches="branches"
                         labelled
-                        @change="updateFilters" /><RouteLocationFilters
+                        @change="updateFilters" /><FilterField
+                        label="Customer type"
+                        ><FilterSelect
+                            v-model="rateTier"
+                            :options="RATE_TIER_OPTIONS"
+                            all-label="All customer types"
+                            data-test="rate-tier-filter"
+                            @change="updateFilters" /></FilterField
+                    ><RouteLocationFilters
                         v-model="place"
                         :countries="countries"
                         :states="states"
@@ -231,6 +247,7 @@ const confirmDelete = (customer: CustomerListItem) => {
                         <TableRow>
                             <TableHead class="w-12">S.No.</TableHead>
                             <TableHead>Name</TableHead>
+                            <TableHead>Customer type</TableHead>
                             <TableHead>Contact</TableHead>
                             <TableHead>Assigned to</TableHead>
                             <TableHead>Created by</TableHead>
@@ -255,6 +272,9 @@ const confirmDelete = (customer: CustomerListItem) => {
                                     {{ customer.name }}
                                 </Link>
                             </TableCell>
+                            <TableCell>{{
+                                customer.rate_tier ?? '—'
+                            }}</TableCell>
                             <TableCell>
                                 <div><PhoneLink :phone="customer.phone" /></div>
                                 <div class="text-sm text-muted-foreground">
@@ -306,7 +326,7 @@ const confirmDelete = (customer: CustomerListItem) => {
                         </TableRow>
                         <TableRow v-if="customers.data.length === 0">
                             <TableCell
-                                :colspan="6"
+                                :colspan="7"
                                 class="text-center text-muted-foreground"
                             >
                                 No customers yet.

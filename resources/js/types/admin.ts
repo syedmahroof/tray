@@ -172,6 +172,7 @@ export type Builder = {
     phone: string | null;
     email: string | null;
     gst_number: string | null;
+    rate_tier: RateTier | null;
     address: string | null;
     country_id: number | null;
     state_id: number | null;
@@ -259,6 +260,7 @@ export type Project = {
     owner_phone: string | null;
     owner_email: string | null;
     gst_number: string | null;
+    rate_tier: RateTier | null;
     location: string | null;
     pincode: string | null;
     expected_maturity: string | null;

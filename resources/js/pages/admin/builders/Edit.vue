@@ -6,6 +6,7 @@ import Combobox from '@/components/Combobox.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import LocationSelect from '@/components/LocationSelect.vue';
+import RateTierSelect from '@/components/RateTierSelect.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -112,7 +113,7 @@ const userOptions = computed(() =>
                             <InputError :message="errors.email" />
                         </div>
 
-                        <div class="grid gap-2">
+                        <div class="grid content-start gap-2">
                             <Label for="gst_number">GST Number</Label>
                             <Input
                                 id="gst_number"
@@ -121,6 +122,11 @@ const userOptions = computed(() =>
                             />
                             <InputError :message="errors.gst_number" />
                         </div>
+
+                        <RateTierSelect
+                            :initial="builder.rate_tier"
+                            :error="errors.rate_tier"
+                        />
 
                         <div class="grid gap-2 sm:col-span-2 lg:col-span-3">
                             <Label for="address">Address *</Label>

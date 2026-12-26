@@ -3,6 +3,7 @@
 use App\Actions\Products\SaveProductBranchPrice;
 use App\Models\Branch;
 use App\Models\Brand;
+use App\Models\Contact;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\User;
@@ -29,10 +30,10 @@ test('quotation lines are priced from the chosen rate tier and re-priced when it
     $page = visit('/quotations/create');
     $page->assertNoJavaScriptErrors()->assertSee('Price Type');
 
-    // The default tier prices the line from the user's branch.
+    // With nobody linked, the line takes the counter rate of the user's branch.
     $page->click('Select product');
     $page->click('Slotted Channel 1.2 MM');
-    $page->assertValue('[data-test="unit-price-0"]', '100.00');
+    $page->assertValue('[data-test="unit-price-0"]', '120.00');
 
     // Number fields carry no spinner arrows.
     expect($page->script('getComputedStyle(document.querySelector(\'[data-test="unit-price-0"]\')).appearance'))->toBe('textfield');
@@ -41,10 +42,10 @@ test('quotation lines are priced from the chosen rate tier and re-priced when it
     $page->click('[data-test="unit-price-0"]');
     $page->script('document.querySelector(\'[data-test="unit-price-0"]\').dispatchEvent(new WheelEvent("wheel", { deltaY: 100, bubbles: true }))');
     expect($page->script('document.activeElement?.dataset?.test ?? null'))->not->toBe('unit-price-0');
-    $page->assertValue('[data-test="unit-price-0"]', '100.00');
+    $page->assertValue('[data-test="unit-price-0"]', '120.00');
 
     // Switching the tier re-prices the line.
-    $page->click('SR — Stockist Rate');
+    $page->click('CR — Counter Rate');
     $page->click('PR — Project Rate');
     $page->assertValue('[data-test="unit-price-0"]', '110.00');
 
@@ -212,4 +213,26 @@ test('the product picker searches as you type and loads more products on scroll'
     $page->click('Slotted Channel 1.2 MM');
     $page->assertValue('[data-test="description-0"]', 'Slotted Channel 1.2 MM');
     $page->assertNoJavaScriptErrors();
+});
+
+test('a quotation is priced at the customer type of whoever is linked, the customer first', function () {
+    $branch = Branch::factory()->create();
+    $manager = User::factory()->create(['branch_id' => $branch->id]);
+    $manager->assignRole('Manager');
+    $contact = Contact::factory()->create(['branch_id' => $branch->id, 'name' => 'Stockist Contact', 'rate_tier' => 'SR']);
+    Customer::factory()->create(['branch_id' => $branch->id, 'name' => 'Project Customer', 'rate_tier' => 'PR']);
+    Customer::factory()->create(['branch_id' => $branch->id, 'name' => 'Untyped Customer', 'rate_tier' => null]);
+    $this->actingAs($manager);
+
+    // Nobody linked, or nobody with a type: the counter rate.
+    $page = visit('/quotations/create');
+    $page->assertSee('CR — Counter Rate');
+    $page->click('text=Select a customer (optional)')->click('Untyped Customer');
+    $page->assertSee('CR — Counter Rate');
+
+    // Opened from a contact, it starts at theirs; a customer's own type wins.
+    $page = visit("/quotations/create?contact_id={$contact->id}");
+    $page->assertSee('SR — Stockist Rate');
+    $page->click('text=Select a customer (optional)')->click('Project Customer');
+    $page->assertSee('PR — Project Rate')->assertDontSee('SR — Stockist Rate')->assertNoJavaScriptErrors();
 });

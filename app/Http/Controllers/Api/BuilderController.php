@@ -105,6 +105,7 @@ class BuilderController extends Controller
             'phone' => 'nullable|string|max:30',
             'email' => 'nullable|email|max:255',
             'gst_number' => 'nullable|string|max:20',
+            'rate_tier' => 'nullable|in:SR,PR,CR',
             'address' => 'nullable|string|max:1000',
             'country_id' => 'nullable|exists:countries,id',
             'state_id' => 'nullable|exists:states,id',

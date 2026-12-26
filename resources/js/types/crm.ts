@@ -27,6 +27,7 @@ export type Contact = {
     phone: string | null;
     email: string | null;
     gst_number: string | null;
+    rate_tier: RateTier | null;
     address: string | null;
     country_id: number | null;
     state_id: number | null;

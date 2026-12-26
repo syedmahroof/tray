@@ -64,7 +64,7 @@ test('a customer keeps a default price type, which can be cleared', function () 
     $customer = Customer::where('name', 'Project Buyer')->first();
     expect($customer->rate_tier)->toBe('PR');
 
-    // "No default" is submitted as "none" because a select cannot be empty.
+    // "Not set" is submitted as "none" because a select cannot be empty.
     $this->actingAs($salesExecutive)
         ->patch(route('customers.update', $customer), [...mandatoryPartyDetails(), 'name' => 'Project Buyer', 'rate_tier' => 'none'])
         ->assertRedirect(route('customers.show', $customer));

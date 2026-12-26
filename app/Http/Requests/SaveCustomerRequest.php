@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesAdditionalContacts;
-use App\Models\ProductBranchPrice;
+use App\Http\Requests\Concerns\ValidatesRateTier;
 use App\Models\User;
 use App\Rules\InCompany;
 use App\Support\BranchAccess;
@@ -14,17 +14,7 @@ use Illuminate\Validation\Rule;
 class SaveCustomerRequest extends FormRequest
 {
     use ValidatesAdditionalContacts;
-
-    /**
-     * The price type select cannot carry an empty value, so "No default" is
-     * submitted as "none" and stored as null.
-     */
-    protected function prepareForValidation(): void
-    {
-        if ($this->input('rate_tier') === 'none') {
-            $this->merge(['rate_tier' => null]);
-        }
-    }
+    use ValidatesRateTier;
 
     /**
      * Get the validation rules that apply to the request.
@@ -38,7 +28,7 @@ class SaveCustomerRequest extends FormRequest
             'phone' => ['required', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'gst_number' => ['nullable', 'string', 'max:20'],
-            'rate_tier' => ['nullable', Rule::in(array_keys(ProductBranchPrice::RATE_TIERS))],
+            ...$this->rateTierRules(),
             'address' => ['required', 'string', 'max:255'],
             'country_id' => ['nullable', Rule::exists('countries', 'id')],
             'state_id' => ['required', Rule::exists('states', 'id')],
