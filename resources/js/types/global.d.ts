@@ -22,6 +22,15 @@ declare module '@inertiajs/core' {
             company: CompanyView | null;
             auth: Auth;
             notifications: Notifications;
+            taskAlerts: {
+                items: {
+                    id: number;
+                    title: string;
+                    customer: string | null;
+                    from: string | null;
+                }[];
+                total: number;
+            };
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

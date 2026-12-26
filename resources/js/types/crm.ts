@@ -143,6 +143,21 @@ export type EnquiryDetail = Enquiry & {
 
 export type EnquiryStatusCount = { status: EnquiryStatus; count: number };
 
+export type TaskStatus = 'todo' | 'in_progress' | 'done';
+
+export type Task = {
+    id: number;
+    title: string;
+    description: string | null;
+    customer_id: number | null;
+    assigned_to: number | null;
+    due_date: string | null;
+    status: TaskStatus;
+    customer: NamedOption | null;
+    assignee: NamedOption | null;
+    creator: NamedOption | null;
+};
+
 export type ActivityAuthor = {
     id: number;
     name: string;

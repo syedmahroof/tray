@@ -19,7 +19,7 @@ class RolePermissionSeeder extends Seeder
         'project-categories', 'product-categories', 'contact-types', 'brands',
         'builders', 'projects', 'products',
         'contacts', 'customers', 'enquiries',
-        'notes', 'reminders', 'visit-reports',
+        'notes', 'reminders', 'tasks', 'visit-reports',
         'quotations', 'sales-orders', 'purchase-orders', 'suppliers', 'reports',
     ];
 
@@ -72,7 +72,7 @@ class RolePermissionSeeder extends Seeder
                 'locations', 'routes',
                 'project-categories', 'product-categories', 'contact-types', 'brands',
                 'builders', 'projects', 'products',
-                'contacts', 'customers', 'enquiries', 'notes', 'reminders', 'visit-reports', 'quotations', 'sales-orders', 'purchase-orders', 'suppliers',
+                'contacts', 'customers', 'enquiries', 'notes', 'reminders', 'tasks', 'visit-reports', 'quotations', 'sales-orders', 'purchase-orders', 'suppliers',
             ], self::ACTIONS),
             ...$this->permissionNames(['reports'], ['view']),
             'quotations.send',
@@ -90,7 +90,7 @@ class RolePermissionSeeder extends Seeder
             // Field staff meet missing localities first, so they may add one
             // straight from a location picker.
             ...$this->permissionNames(['locations'], ['view', 'create']),
-            ...$this->permissionNames(['contacts', 'customers', 'enquiries', 'notes', 'reminders', 'visit-reports', 'quotations', 'sales-orders'], self::ACTIONS),
+            ...$this->permissionNames(['contacts', 'customers', 'enquiries', 'notes', 'reminders', 'tasks', 'visit-reports', 'quotations', 'sales-orders'], self::ACTIONS),
             'quotations.send',
             'products.price.view',
         ]);
@@ -101,7 +101,7 @@ class RolePermissionSeeder extends Seeder
                 'project-categories', 'product-categories', 'contact-types', 'brands',
                 'builders', 'projects', 'products', 'contacts', 'customers',
             ], ['view']),
-            ...$this->permissionNames(['enquiries', 'notes', 'reminders', 'visit-reports'], ['view', 'create', 'update']),
+            ...$this->permissionNames(['enquiries', 'notes', 'reminders', 'tasks', 'visit-reports'], ['view', 'create', 'update']),
             'products.price.view',
         ]);
     }

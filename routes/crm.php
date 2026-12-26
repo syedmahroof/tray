@@ -9,6 +9,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\VisitReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -84,6 +85,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('reminders/{reminder}', [ReminderController::class, 'destroy'])
         ->middleware('permission:reminders.delete')
         ->name('reminders.destroy');
+
+    Route::patch('tasks/{task}/status', [TaskController::class, 'updateStatus'])
+        ->middleware('permission:tasks.update')
+        ->name('tasks.status');
+
+    Route::resource('tasks', TaskController::class)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->middlewareFor('index', 'permission:tasks.view')
+        ->middlewareFor('store', 'permission:tasks.create')
+        ->middlewareFor('update', 'permission:tasks.update')
+        ->middlewareFor('destroy', 'permission:tasks.delete');
 
     Route::permanentRedirect('visit-reports/analytics', '/analytics/visit-reports')->name('visit-reports.analytics');
 

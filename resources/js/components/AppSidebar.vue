@@ -14,6 +14,7 @@ import {
     HardHat,
     IdCard,
     LayoutGrid,
+    ListTodo,
     Package,
     PlaneTakeoff,
     Route as RouteIcon,
@@ -68,6 +69,7 @@ import { index as routesIndex } from '@/routes/routes';
 import { index as salesOrdersIndex } from '@/routes/sales-orders';
 import { index as notesIndex } from '@/routes/sticky-notes';
 import { index as suppliersIndex } from '@/routes/suppliers';
+import { index as tasksIndex } from '@/routes/tasks';
 import { index as usersIndex } from '@/routes/users';
 import { index as visitReportsIndex } from '@/routes/visit-reports';
 import type { NavItem } from '@/types';
@@ -95,6 +97,15 @@ const mainNavItems = computed<NavItem[]>(() => {
             color: '#b45309',
         },
     ];
+
+    if (permissions.value.includes('tasks.view')) {
+        items.push({
+            title: 'Tasks',
+            href: tasksIndex(),
+            icon: ListTodo,
+            color: '#0d9488',
+        });
+    }
 
     const masterSubItems = navItems([
         permissions.value.includes('countries.view') && {

@@ -13,8 +13,13 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { index as remindersIndex } from '@/routes/reminders';
+import { index as tasksIndex } from '@/routes/tasks';
 
 const notifications = computed(() => usePage().props.notifications);
+const taskAlerts = computed(() => usePage().props.taskAlerts);
+const total = computed(
+    () => notifications.value.total + taskAlerts.value.total,
+);
 
 const isOverdue = (remindAt: string) => new Date(remindAt) < new Date();
 
@@ -39,14 +44,52 @@ const formatRemindAt = (remindAt: string) =>
             >
                 <Bell class="size-5" />
                 <span
-                    v-if="notifications.total > 0"
+                    v-if="total > 0"
                     class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-medium text-white"
                 >
-                    {{ notifications.total > 9 ? '9+' : notifications.total }}
+                    {{ total > 9 ? '9+' : total }}
                 </span>
             </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-80">
+            <template v-if="taskAlerts.total > 0">
+                <DropdownMenuLabel>Tasks for you</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                    v-for="task in taskAlerts.items"
+                    :key="task.id"
+                    as-child
+                    class="flex-col items-start gap-1 whitespace-normal"
+                >
+                    <Link :href="tasksIndex()" class="w-full">
+                        <span class="text-sm font-medium break-words">{{
+                            task.title
+                        }}</span>
+                        <p
+                            v-if="task.customer"
+                            class="text-xs text-muted-foreground"
+                        >
+                            {{ task.customer }}
+                        </p>
+                        <p
+                            v-if="task.from"
+                            class="text-xs text-muted-foreground"
+                        >
+                            From {{ task.from }}
+                        </p>
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem as-child>
+                    <Link
+                        :href="tasksIndex()"
+                        class="justify-center text-sm font-medium"
+                    >
+                        View all tasks
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+            </template>
+
             <DropdownMenuLabel>Reminders</DropdownMenuLabel>
             <DropdownMenuSeparator />
 

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Support\Branding;
 use App\Support\CompanyContext;
 use App\Support\ReminderNotifications;
+use App\Support\TaskAlerts;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -55,6 +56,7 @@ class HandleInertiaRequests extends Middleware
                 'permissions' => fn () => $user?->getAllPermissions()->pluck('name') ?? [],
             ],
             'notifications' => fn () => $user ? ReminderNotifications::forUser($user) : ['items' => [], 'total' => 0],
+            'taskAlerts' => fn () => TaskAlerts::forUser($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
