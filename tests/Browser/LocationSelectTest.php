@@ -94,7 +94,7 @@ test('the builder list can be narrowed by location and cleared again', function 
 
     $this->actingAs($admin);
 
-    $page = visit('/builders');
+    $page = visit('/builders')->click('@toggle-filters');
     $page->assertSee('Kakkanad Developers')
         ->assertSee('Aluva Developers')
         ->assertNoJavaScriptErrors();
@@ -106,7 +106,7 @@ test('the builder list can be narrowed by location and cleared again', function 
         ->assertDontSee('Aluva Developers')
         ->assertNoJavaScriptErrors();
 
-    $page->click('Clear')->wait(1);
+    $page->click('Clear all')->wait(1);
 
     $page->assertSee('Kakkanad Developers')
         ->assertSee('Aluva Developers')
@@ -178,7 +178,7 @@ test('the builder list can be narrowed by state, which narrows the district pick
 
     $this->actingAs($admin);
 
-    $page = visit('/builders');
+    $page = visit('/builders')->click('@toggle-filters');
     $page->assertSee('Kerala Developers')
         ->assertSee('Chennai Developers')
         ->assertNoJavaScriptErrors();

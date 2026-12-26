@@ -28,7 +28,8 @@ const emit = defineEmits<{ change: [] }>();
 <template>
     <div
         v-if="branches.length > 0"
-        class="grid w-full gap-1.5 sm:w-[180px]"
+        class="grid w-full min-w-0 gap-1.5"
+        :class="{ 'sm:w-[180px]': !labelled }"
         data-test="branch-filter"
     >
         <Label v-if="labelled" class="text-xs text-muted-foreground"

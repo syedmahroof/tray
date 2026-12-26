@@ -5,17 +5,17 @@ import {
     Eye,
     Pencil,
     Plus,
-    Search,
     Trash2,
     UserRoundCheck,
     UserRoundX,
     Users,
-    X,
 } from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import BranchFilter from '@/components/BranchFilter.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
+import FilterSelect from '@/components/filters/FilterSelect.vue';
+import ListFilters from '@/components/filters/ListFilters.vue';
 import Heading from '@/components/Heading.vue';
 import PhoneLink from '@/components/PhoneLink.vue';
 import RouteLocationFilters from '@/components/RouteLocationFilters.vue';
@@ -23,14 +23,6 @@ import StatCard from '@/components/StatCard.vue';
 import TablePagination from '@/components/TablePagination.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -40,6 +32,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useRouteLocationFilters } from '@/composables/useRouteLocationFilters';
+import { asFilterOptions, pickedFilter } from '@/lib/activeFilters';
 import { create, destroy, edit, index, show } from '@/routes/customers';
 import type {
     CustomerListItem,
@@ -96,7 +89,7 @@ const assignedTo = ref(
 const createdBy = ref(
     props.filters.created_by ? String(props.filters.created_by) : 'all',
 );
-const { place, placeQuery, placeIsActive, resetPlace } =
+const { place, placeQuery, placeIsActive, activePlaces, resetPlace } =
     useRouteLocationFilters(props.filters);
 
 const updateFilters = () => {
@@ -126,6 +119,14 @@ const hasActiveFilters = computed(
         createdBy.value !== 'all' ||
         placeIsActive.value,
 );
+
+const userOptions = computed(() => asFilterOptions(props.users));
+
+/** The folded-away filters that are switched on. */
+const activeFilters = computed(() => [
+    ...pickedFilter('Branch', branchId, asFilterOptions(props.branches)),
+    ...activePlaces(props),
+]);
 
 const clearFilters = () => {
     branchId.value = 'all';
@@ -193,72 +194,30 @@ const confirmDelete = (customer: CustomerListItem) => {
 
         <Card>
             <CardContent>
-                <div
-                    class="mb-4 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center"
-                >
-                    <div class="relative w-full max-w-sm">
-                        <Search
-                            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                        />
-                        <Input
-                            v-model="search"
-                            type="search"
-                            placeholder="Search customers…"
-                            class="px-9"
-                            data-test="search-input"
-                        />
-                    </div>
-
-                    <!-- Assigned To Filter -->
-                    <Select
-                        v-model="assignedTo"
-                        @update:model-value="updateFilters"
-                    >
-                        <SelectTrigger class="w-full sm:w-[180px]">
-                            <SelectValue placeholder="Filter by Assignee" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Assignees</SelectItem>
-                            <SelectItem
-                                v-for="user in users"
-                                :key="user.id"
-                                :value="String(user.id)"
-                            >
-                                {{ user.name }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <!-- Created By Filter -->
-                    <Select
-                        v-model="createdBy"
-                        @update:model-value="updateFilters"
-                    >
-                        <SelectTrigger
-                            class="w-full sm:w-[180px]"
+                <ListFilters
+                    v-model:search="search"
+                    class="mb-4"
+                    search-placeholder="Search customers…"
+                    :active="activeFilters"
+                    :clearable="hasActiveFilters"
+                    @change="updateFilters"
+                    @clear="clearFilters"
+                    ><template #quick
+                        ><FilterSelect
+                            v-model="assignedTo"
+                            :options="userOptions"
+                            all-label="All assignees"
+                            @change="updateFilters" /><FilterSelect
+                            v-model="createdBy"
+                            :options="userOptions"
+                            all-label="All creators"
                             data-test="created-by-filter"
-                        >
-                            <SelectValue placeholder="Created by" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Creators</SelectItem>
-                            <SelectItem
-                                v-for="user in users"
-                                :key="user.id"
-                                :value="String(user.id)"
-                            >
-                                {{ user.name }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <BranchFilter
+                            @change="updateFilters" /></template
+                    ><BranchFilter
                         v-model="branchId"
                         :branches="branches"
-                        @change="updateFilters"
-                    />
-
-                    <RouteLocationFilters
+                        labelled
+                        @change="updateFilters" /><RouteLocationFilters
                         v-model="place"
                         :countries="countries"
                         :states="states"
@@ -266,20 +225,7 @@ const confirmDelete = (customer: CustomerListItem) => {
                         :locations="locations"
                         :routes="routes"
                         @change="updateFilters"
-                    />
-
-                    <!-- Clear Filters -->
-                    <Button
-                        v-if="hasActiveFilters"
-                        variant="ghost"
-                        size="sm"
-                        class="text-muted-foreground"
-                        data-test="clear-filters"
-                        @click="clearFilters"
-                    >
-                        <X class="h-4 w-4" /> Clear
-                    </Button>
-                </div>
+                /></ListFilters>
                 <Table>
                     <TableHeader>
                         <TableRow>

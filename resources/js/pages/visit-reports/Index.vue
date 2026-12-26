@@ -11,7 +11,6 @@ import {
     Search,
     Trash2,
     Users,
-    X,
     Download,
     Building,
     UserRound,
@@ -26,6 +25,9 @@ import { watchDebounced } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import BranchFilter from '@/components/BranchFilter.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
+import FilterField from '@/components/filters/FilterField.vue';
+import FilterSelect from '@/components/filters/FilterSelect.vue';
+import ListFilters from '@/components/filters/ListFilters.vue';
 import Heading from '@/components/Heading.vue';
 import RouteLocationFilters from '@/components/RouteLocationFilters.vue';
 import StatCard from '@/components/StatCard.vue';
@@ -34,14 +36,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -51,6 +45,11 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useRouteLocationFilters } from '@/composables/useRouteLocationFilters';
+import {
+    asFilterOptions,
+    dateFilter as dateRangeFilter,
+    pickedFilter,
+} from '@/lib/activeFilters';
 import { formatDate } from '@/lib/utils';
 import { show as analyticsShow } from '@/routes/analytics';
 import {
@@ -124,7 +123,7 @@ const dateFilter = ref(props.filters.date_filter ?? 'all');
 const startDate = ref(props.filters.start_date ?? '');
 const endDate = ref(props.filters.end_date ?? '');
 const upcomingFollowUp = ref(props.filters.upcoming_followup ?? false);
-const { place, placeQuery, placeIsActive, resetPlace } =
+const { place, placeQuery, placeIsActive, activePlaces, resetPlace } =
     useRouteLocationFilters(props.filters);
 
 const updateFilters = () => {
@@ -162,6 +161,36 @@ const hasActiveFilters = computed(
         placeIsActive.value,
 );
 
+const userOptions = computed(() => asFilterOptions(props.users));
+const projectOptions = computed(() => asFilterOptions(props.projects));
+const typeOptions = computed(() =>
+    props.visitTypes.map((type) => ({ value: type, label: type })),
+);
+const dateOptions = [
+    { value: 'last_7_days', label: 'Last 7 days' },
+    { value: 'last_30_days', label: 'Last 30 days' },
+    { value: 'this_month', label: 'This month' },
+    { value: 'last_3_months', label: 'Last 3 months' },
+    { value: 'last_6_months', label: 'Last 6 months' },
+    { value: 'last_year', label: 'Last year' },
+    { value: 'custom', label: 'Custom dates' },
+];
+
+/** The folded-away filters that are switched on. */
+const activeFilters = computed(() => [
+    ...(dateFilter.value === 'custom'
+        ? [
+              ...dateRangeFilter('Visited from', startDate),
+              ...dateRangeFilter('Visited to', endDate),
+          ]
+        : []),
+    ...pickedFilter('Visit type', visitType, typeOptions.value),
+    ...pickedFilter('Reported by', userId, userOptions.value),
+    ...pickedFilter('Project', projectId, projectOptions.value),
+    ...pickedFilter('Branch', branchId, asFilterOptions(props.branches)),
+    ...activePlaces(props),
+]);
+
 const clearFilters = () => {
     branchId.value = 'all';
     search.value = '';
@@ -178,9 +207,14 @@ const clearFilters = () => {
 
 watchDebounced(search, () => updateFilters(), { debounce: 300 });
 
+const filtersOpen = ref(false);
+
 watch(dateFilter, (newVal) => {
     if (newVal !== 'custom') {
         updateFilters();
+    } else {
+        // The from and to dates are among the folded-away filters.
+        filtersOpen.value = true;
     }
 });
 
@@ -434,213 +468,79 @@ const getDateStatus = (dateStr: string) => {
 
         <Card>
             <CardHeader class="border-b">
-                <div
-                    class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end"
-                >
-                    <div class="grid w-full max-w-sm gap-1.5">
-                        <Label class="text-xs text-muted-foreground"
-                            >Search</Label
-                        >
-                        <div class="relative w-full max-w-sm">
-                            <Search
-                                class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                            />
-                            <Input
-                                v-model="search"
-                                type="search"
-                                placeholder="Search visit reports…"
-                                class="px-9"
-                                data-test="search-input"
-                            />
-                        </div>
-                    </div>
-
-                    <!-- Visit Type Filter -->
-                    <div class="grid gap-1.5">
-                        <Label class="text-xs text-muted-foreground"
-                            >Visit Type</Label
-                        >
-                        <Select
+                <ListFilters
+                    v-model:search="search"
+                    v-model:open="filtersOpen"
+                    search-placeholder="Search visit reports…"
+                    :active="activeFilters"
+                    :clearable="hasActiveFilters"
+                    @change="updateFilters"
+                    @clear="clearFilters"
+                    ><template #quick
+                        ><Button
+                            variant="outline"
+                            class="w-full gap-2 sm:w-auto"
+                            :aria-pressed="upcomingFollowUp"
+                            @click="
+                                upcomingFollowUp = !upcomingFollowUp;
+                                updateFilters();
+                            "
+                            ><CheckSquare
+                                v-if="upcomingFollowUp"
+                                class="h-4 w-4 text-emerald-600"
+                            /><Square v-else class="h-4 w-4" />To follow
+                            up</Button
+                        ><FilterSelect
+                            v-model="dateFilter"
+                            :options="dateOptions"
+                            all-label="Any visit date"
+                            @change="updateFilters" /></template
+                    ><template v-if="dateFilter === 'custom'"
+                        ><FilterField label="Visited from"
+                            ><Input
+                                v-model="startDate"
+                                type="date"
+                                aria-label="Visited from"
+                                @change="updateFilters" /></FilterField
+                        ><FilterField label="Visited to"
+                            ><Input
+                                v-model="endDate"
+                                type="date"
+                                aria-label="Visited to"
+                                @change="
+                                    updateFilters
+                                " /></FilterField></template
+                    ><FilterField label="Visit Type"
+                        ><FilterSelect
                             v-model="visitType"
-                            @update:model-value="updateFilters"
-                        >
-                            <SelectTrigger class="w-full sm:w-[160px]">
-                                <SelectValue placeholder="Filter by Type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Types</SelectItem>
-                                <SelectItem
-                                    v-for="typeVal in visitTypes"
-                                    :key="typeVal"
-                                    :value="typeVal"
-                                >
-                                    {{ typeVal }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <!-- Reported By Filter -->
-                    <div class="grid gap-1.5">
-                        <Label class="text-xs text-muted-foreground"
-                            >Reported By</Label
-                        >
-                        <Select
+                            :options="typeOptions"
+                            all-label="All types"
+                            @change="updateFilters" /></FilterField
+                    ><FilterField label="Reported By"
+                        ><FilterSelect
                             v-model="userId"
-                            @update:model-value="updateFilters"
-                        >
-                            <SelectTrigger class="w-full sm:w-[180px]">
-                                <SelectValue
-                                    placeholder="Filter by Reported By"
-                                />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all"
-                                    >All Reporters</SelectItem
-                                >
-                                <SelectItem
-                                    v-for="user in users"
-                                    :key="user.id"
-                                    :value="String(user.id)"
-                                >
-                                    {{ user.name }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <!-- Project Filter -->
-                    <div class="grid gap-1.5">
-                        <Label class="text-xs text-muted-foreground"
-                            >Project</Label
-                        >
-                        <Select
+                            :options="userOptions"
+                            all-label="All reporters"
+                            @change="updateFilters" /></FilterField
+                    ><FilterField label="Project"
+                        ><FilterSelect
                             v-model="projectId"
-                            @update:model-value="updateFilters"
-                        >
-                            <SelectTrigger class="w-full sm:w-[200px]">
-                                <SelectValue placeholder="Filter by Project" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all"
-                                    >All Projects</SelectItem
-                                >
-                                <SelectItem
-                                    v-for="project in projects"
-                                    :key="project.id"
-                                    :value="String(project.id)"
-                                >
-                                    {{ project.name }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <!-- Date Filter -->
-                    <div class="grid gap-1.5">
-                        <Label class="text-xs text-muted-foreground"
-                            >Visit Date</Label
-                        >
-                        <Select v-model="dateFilter">
-                            <SelectTrigger class="w-full sm:w-[160px]">
-                                <SelectValue placeholder="Select Date Range" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="last_7_days"
-                                    >Last 7 days</SelectItem
-                                >
-                                <SelectItem value="last_30_days"
-                                    >Last 30 days</SelectItem
-                                >
-                                <SelectItem value="this_month"
-                                    >This month</SelectItem
-                                >
-                                <SelectItem value="last_3_months"
-                                    >Last 3 months</SelectItem
-                                >
-                                <SelectItem value="last_6_months"
-                                    >Last 6 months</SelectItem
-                                >
-                                <SelectItem value="last_year"
-                                    >Last year</SelectItem
-                                >
-                                <SelectItem value="all">All</SelectItem>
-                                <SelectItem value="custom">Custom</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <!-- Custom Date Range -->
-                    <div
-                        v-if="dateFilter === 'custom'"
-                        class="flex min-h-9 flex-wrap items-center gap-1.5"
-                    >
-                        <CalendarDays class="h-4 w-4 text-[#16a34a]" />
-                        <Input
-                            v-model="startDate"
-                            type="date"
-                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
-                            aria-label="Created from"
-                            @change="updateFilters"
-                        />
-                        <span class="text-sm text-muted-foreground">to</span>
-                        <Input
-                            v-model="endDate"
-                            type="date"
-                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
-                            aria-label="Created to"
-                            @change="updateFilters"
-                        />
-                    </div>
-
-                    <BranchFilter
+                            :options="projectOptions"
+                            all-label="All projects"
+                            @change="updateFilters" /></FilterField
+                    ><BranchFilter
                         v-model="branchId"
                         :branches="branches"
                         labelled
-                        @change="updateFilters"
-                    />
-
-                    <RouteLocationFilters
+                        @change="updateFilters" /><RouteLocationFilters
                         v-model="place"
                         :countries="countries"
                         :states="states"
                         :districts="districts"
                         :locations="locations"
                         :routes="routes"
-                        labelled
                         @change="updateFilters"
-                    />
-
-                    <!-- Upcoming Followup Filter -->
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        class="gap-2"
-                        @click="
-                            upcomingFollowUp = !upcomingFollowUp;
-                            updateFilters();
-                        "
-                    >
-                        <CheckSquare
-                            v-if="upcomingFollowUp"
-                            class="h-4 w-4 text-emerald-600"
-                        />
-                        <Square v-else class="h-4 w-4" />
-                        Upcoming Follow-up
-                    </Button>
-
-                    <!-- Clear Filters -->
-                    <Button
-                        v-if="hasActiveFilters"
-                        variant="ghost"
-                        size="sm"
-                        class="text-muted-foreground"
-                        data-test="clear-filters"
-                        @click="clearFilters"
-                    >
-                        <X class="h-4 w-4" /> Clear
-                    </Button>
-                </div>
+                /></ListFilters>
             </CardHeader>
             <CardContent>
                 <Table>

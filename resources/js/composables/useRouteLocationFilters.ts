@@ -1,5 +1,10 @@
 import { computed, ref } from 'vue';
-import type { PlaceFilterValues } from '@/types';
+import type { ActiveFilter } from '@/lib/activeFilters';
+import type {
+    NamedOption,
+    PlaceFilterOptions,
+    PlaceFilterValues,
+} from '@/types';
 
 /** The sentinel the place pickers use for "don't filter by this". */
 const ALL = 'all';
@@ -49,9 +54,32 @@ export function useRouteLocationFilters(
         KEYS.some((key) => place.value[key] !== ALL),
     );
 
+    /** The chosen places as tags that can be removed one by one. */
+    const activePlaces = (options: PlaceFilterOptions): ActiveFilter[] => {
+        const tiers: [PlaceFilterKey, string, NamedOption[]][] = [
+            ['country_id', 'Country', options.countries],
+            ['state_id', 'State', options.states],
+            ['district_id', 'District', options.districts],
+            ['location_id', 'Location', options.locations],
+            ['route_id', 'Route', options.routes],
+        ];
+
+        return tiers
+            .filter(([key]) => place.value[key] !== ALL)
+            .map(([key, label, items]) => ({
+                label,
+                value:
+                    items.find((item) => String(item.id) === place.value[key])
+                        ?.name ?? place.value[key],
+                clear: () => {
+                    place.value = { ...place.value, [key]: ALL };
+                },
+            }));
+    };
+
     const resetPlace = () => {
         place.value = blank();
     };
 
-    return { place, placeQuery, placeIsActive, resetPlace };
+    return { place, placeQuery, placeIsActive, activePlaces, resetPlace };
 }

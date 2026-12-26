@@ -5,11 +5,6 @@ import {
     Pencil,
     Plus,
     Trash2,
-    Search,
-    User,
-    CalendarDays,
-    CalendarX,
-    X,
     Building2,
     PencilRuler,
     Loader,
@@ -22,6 +17,9 @@ import { computed, ref } from 'vue';
 import BranchFilter from '@/components/BranchFilter.vue';
 import ClippedText from '@/components/ClippedText.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
+import FilterField from '@/components/filters/FilterField.vue';
+import FilterSelect from '@/components/filters/FilterSelect.vue';
+import ListFilters from '@/components/filters/ListFilters.vue';
 import Heading from '@/components/Heading.vue';
 import ProductCombobox from '@/components/ProductCombobox.vue';
 import RouteLocationFilters from '@/components/RouteLocationFilters.vue';
@@ -32,13 +30,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
     Table,
     TableBody,
     TableCell,
@@ -47,6 +38,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useRouteLocationFilters } from '@/composables/useRouteLocationFilters';
+import { asFilterOptions, dateFilter, pickedFilter } from '@/lib/activeFilters';
 import { formatDate } from '@/lib/utils';
 import { noVisitPeriodOptions } from '@/lib/visitFilters';
 import { show as analyticsShow } from '@/routes/analytics';
@@ -141,7 +133,7 @@ const createdBy = ref(
 const createdFrom = ref(props.filters.created_from ?? '');
 const createdTo = ref(props.filters.created_to ?? '');
 const noVisitWithin = ref(props.filters.no_visit_within ?? 'all');
-const { place, placeQuery, placeIsActive, resetPlace } =
+const { place, placeQuery, placeIsActive, activePlaces, resetPlace } =
     useRouteLocationFilters(props.filters);
 
 const updateFilters = () => {
@@ -197,6 +189,43 @@ const hasActiveFilters = computed(
         noVisitWithin.value !== 'all' ||
         placeIsActive.value,
 );
+
+const userOptions = computed(() => asFilterOptions(props.users));
+const noVisitOptions = [...noVisitPeriodOptions];
+const builderOptions = computed(() => asFilterOptions(props.builders));
+const categoryOptions = computed(() =>
+    asFilterOptions(props.projectCategories),
+);
+const statusOptions = computed(() =>
+    props.statuses.map((value) => ({
+        value,
+        label: value.charAt(0).toUpperCase() + value.slice(1),
+    })),
+);
+
+/** The folded-away filters that are switched on. */
+const activeFilters = computed(() => [
+    ...pickedFilter('Category', categoryId, categoryOptions.value),
+    ...(productId.value !== 'all'
+        ? [
+              {
+                  label: 'Product',
+                  value: selectedProduct.value?.name ?? productId.value,
+                  clear: () => {
+                      selectedProduct.value = null;
+                      productId.value = 'all';
+                  },
+              },
+          ]
+        : []),
+    ...pickedFilter('Branch', branchId, asFilterOptions(props.branches)),
+    ...pickedFilter('Assigned to', assigneeId, userOptions.value),
+    ...pickedFilter('Created by', createdBy, userOptions.value),
+    ...pickedFilter('Not visited in', noVisitWithin, noVisitOptions),
+    ...dateFilter('Created from', createdFrom),
+    ...dateFilter('Created to', createdTo),
+    ...activePlaces(props),
+]);
 
 const clearFilters = () => {
     branchId.value = 'all';
@@ -330,118 +359,77 @@ const confirmDelete = (project: ProjectListItem) => {
 
         <Card>
             <CardHeader class="border-b">
-                <div
-                    class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center"
-                >
-                    <div class="relative w-full max-w-sm">
-                        <Search
-                            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                        />
-                        <Input
-                            v-model="search"
-                            type="search"
-                            placeholder="Search projects…"
-                            class="px-9"
-                            data-test="search-input"
-                        />
-                    </div>
-
-                    <!-- Builder Filter -->
-                    <Select
-                        v-model="builderId"
-                        @update:model-value="updateFilters"
-                    >
-                        <SelectTrigger class="w-full sm:w-[170px]">
-                            <SelectValue placeholder="All Builders" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Builders</SelectItem>
-                            <SelectItem
-                                v-for="builder in builders"
-                                :key="builder.id"
-                                :value="String(builder.id)"
-                            >
-                                {{ builder.name }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <!-- Category Filter -->
-                    <Select
-                        v-model="categoryId"
-                        @update:model-value="updateFilters"
-                    >
-                        <SelectTrigger class="w-full sm:w-[170px]">
-                            <SelectValue placeholder="All Categories" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Categories</SelectItem>
-                            <SelectItem
-                                v-for="cat in projectCategories"
-                                :key="cat.id"
-                                :value="String(cat.id)"
-                            >
-                                {{ cat.name }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <!-- Status Filter -->
-                    <Select
-                        v-model="status"
-                        @update:model-value="updateFilters"
-                    >
-                        <SelectTrigger class="w-full sm:w-[150px]">
-                            <SelectValue placeholder="All Statuses" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Statuses</SelectItem>
-                            <SelectItem
-                                v-for="stat in statuses"
-                                :key="stat"
-                                :value="stat"
-                                class="capitalize"
-                            >
-                                {{ stat }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <!-- Product Filter -->
-                    <div
-                        class="flex w-full items-center gap-1 sm:w-[260px]"
-                        data-test="product-filter"
-                    >
-                        <ProductCombobox
-                            :model-value="
-                                productId !== 'all' ? productId : undefined
-                            "
-                            :selected="selectedProduct ?? undefined"
-                            :search-url="searchProductsUrl"
-                            placeholder="All Products"
-                            content-class="w-[28rem] max-w-[90vw]"
-                            @select="selectProduct"
-                        />
-                        <Button
-                            v-if="productId !== 'all'"
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            class="shrink-0"
-                            aria-label="Clear product filter"
-                            @click="selectProduct(null)"
-                        >
-                            <X class="h-4 w-4" />
-                        </Button>
-                    </div>
-
-                    <BranchFilter
+                <ListFilters
+                    v-model:search="search"
+                    search-placeholder="Search projects…"
+                    :active="activeFilters"
+                    :clearable="hasActiveFilters"
+                    @change="updateFilters"
+                    @clear="clearFilters"
+                    ><template #quick
+                        ><FilterSelect
+                            v-model="builderId"
+                            :options="builderOptions"
+                            all-label="All builders"
+                            @change="updateFilters" /><FilterSelect
+                            v-model="status"
+                            :options="statusOptions"
+                            all-label="All statuses"
+                            @change="updateFilters" /></template
+                    ><FilterField label="Category"
+                        ><FilterSelect
+                            v-model="categoryId"
+                            :options="categoryOptions"
+                            all-label="All categories"
+                            @change="updateFilters" /></FilterField
+                    ><FilterField label="Product"
+                        ><div data-test="product-filter">
+                            <ProductCombobox
+                                :model-value="
+                                    productId !== 'all' ? productId : undefined
+                                "
+                                :selected="selectedProduct ?? undefined"
+                                :search-url="searchProductsUrl"
+                                placeholder="All products"
+                                content-class="w-[28rem] max-w-[90vw]"
+                                @select="selectProduct"
+                            /></div></FilterField
+                    ><BranchFilter
                         v-model="branchId"
                         :branches="branches"
-                        @change="updateFilters"
-                    />
-
-                    <RouteLocationFilters
+                        labelled
+                        @change="updateFilters" /><FilterField
+                        label="Assigned to"
+                        ><FilterSelect
+                            v-model="assigneeId"
+                            :options="userOptions"
+                            all-label="All assignees"
+                            @change="updateFilters" /></FilterField
+                    ><FilterField label="Created by"
+                        ><FilterSelect
+                            v-model="createdBy"
+                            :options="userOptions"
+                            all-label="All creators"
+                            @change="updateFilters" /></FilterField
+                    ><FilterField label="Not visited in"
+                        ><FilterSelect
+                            v-model="noVisitWithin"
+                            :options="noVisitOptions"
+                            all-label="Any visit status"
+                            @change="updateFilters" /></FilterField
+                    ><FilterField label="Created from"
+                        ><Input
+                            v-model="createdFrom"
+                            type="date"
+                            aria-label="Created from"
+                            @change="updateFilters" /></FilterField
+                    ><FilterField label="Created to"
+                        ><Input
+                            v-model="createdTo"
+                            type="date"
+                            aria-label="Created to"
+                            @change="updateFilters" /></FilterField
+                    ><RouteLocationFilters
                         v-model="place"
                         :countries="countries"
                         :states="states"
@@ -449,108 +437,7 @@ const confirmDelete = (project: ProjectListItem) => {
                         :locations="locations"
                         :routes="routes"
                         @change="updateFilters"
-                    />
-
-                    <!-- No visit report within -->
-                    <Select
-                        v-model="noVisitWithin"
-                        @update:model-value="updateFilters"
-                    >
-                        <SelectTrigger
-                            class="flex w-full items-center gap-1.5 sm:w-[200px]"
-                        >
-                            <CalendarX class="h-4 w-4 text-rose-500" />
-                            <SelectValue placeholder="No visit report" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all"
-                                >Any visit status</SelectItem
-                            >
-                            <SelectItem
-                                v-for="option in noVisitPeriodOptions"
-                                :key="option.value"
-                                :value="option.value"
-                            >
-                                No visit · {{ option.label }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <!-- Assigned To Filter -->
-                    <Select
-                        v-model="assigneeId"
-                        @update:model-value="updateFilters"
-                    >
-                        <SelectTrigger class="w-full sm:w-[170px]">
-                            <SelectValue placeholder="Filter by Assignee" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Assignees</SelectItem>
-                            <SelectItem
-                                v-for="user in users"
-                                :key="user.id"
-                                :value="String(user.id)"
-                            >
-                                {{ user.name }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <!-- Created By Filter -->
-                    <Select
-                        v-model="createdBy"
-                        @update:model-value="updateFilters"
-                    >
-                        <SelectTrigger
-                            class="flex w-full items-center gap-1.5 sm:w-[170px]"
-                        >
-                            <User class="h-4 w-4 text-[#0ea5e9]" />
-                            <SelectValue placeholder="Created by" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Creators</SelectItem>
-                            <SelectItem
-                                v-for="user in users"
-                                :key="user.id"
-                                :value="String(user.id)"
-                            >
-                                {{ user.name }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <!-- Created Date Range -->
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <CalendarDays class="h-4 w-4 text-[#16a34a]" />
-                        <Input
-                            v-model="createdFrom"
-                            type="date"
-                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
-                            aria-label="Created from"
-                            @change="updateFilters"
-                        />
-                        <span class="text-sm text-muted-foreground">to</span>
-                        <Input
-                            v-model="createdTo"
-                            type="date"
-                            class="min-w-36 flex-1 sm:w-[150px] sm:flex-none"
-                            aria-label="Created to"
-                            @change="updateFilters"
-                        />
-                    </div>
-
-                    <!-- Clear Filters -->
-                    <Button
-                        v-if="hasActiveFilters"
-                        variant="ghost"
-                        size="sm"
-                        class="text-muted-foreground"
-                        data-test="clear-filters"
-                        @click="clearFilters"
-                    >
-                        <X class="h-4 w-4" /> Clear
-                    </Button>
-                </div>
+                /></ListFilters>
             </CardHeader>
             <CardContent>
                 <Table>

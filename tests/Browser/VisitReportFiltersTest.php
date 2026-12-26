@@ -32,14 +32,19 @@ test('every visit report filter carries a title', function () {
 
     visit('/visit-reports')
         ->assertNoJavaScriptErrors()
-        ->assertSee('Search')
+        ->assertMissing('@filter-panel')
+        ->click('@toggle-filters')
         ->assertSee('Visit Type')
         ->assertSee('Reported By')
         ->assertSee('Project')
-        ->assertSee('Visit Date')
         ->assertSee('Country')
         ->assertSee('State')
         ->assertSee('District')
         ->assertSee('Location')
-        ->assertSee('Route');
+        ->assertSee('Route')
+        // Custom dates need their from and to boxes, so the panel unfolds.
+        ->click('@toggle-filters')
+        ->assertMissing('@filter-panel')
+        ->click('Any visit date')->click('Custom dates')
+        ->assertVisible('[aria-label="Visited from"] input');
 });

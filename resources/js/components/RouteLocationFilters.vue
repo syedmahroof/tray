@@ -4,15 +4,7 @@ import Combobox from '@/components/Combobox.vue';
 import { Label } from '@/components/ui/label';
 import type { PlaceFilterOptions, PlaceFilterValues } from '@/types';
 
-const props = withDefaults(
-    defineProps<
-        PlaceFilterOptions & {
-            /** Show a title above each picker. */
-            labelled?: boolean;
-        }
-    >(),
-    { labelled: false },
-);
+const props = defineProps<PlaceFilterOptions>();
 
 const place = defineModel<PlaceFilterValues>({ required: true });
 
@@ -153,12 +145,10 @@ const routeOptions = computed(() =>
 <template>
     <div
         v-if="countries.length > 0"
-        class="grid w-full gap-1.5 sm:w-[160px]"
+        class="grid min-w-0 gap-1.5"
         data-test="country-filter"
     >
-        <Label v-if="labelled" class="text-xs text-muted-foreground"
-            >Country</Label
-        >
+        <Label class="text-xs text-muted-foreground">Country</Label>
         <Combobox
             v-model="selectedCountry"
             placeholder="All countries"
@@ -169,12 +159,10 @@ const routeOptions = computed(() =>
 
     <div
         v-if="states.length > 0"
-        class="grid w-full gap-1.5 sm:w-[160px]"
+        class="grid min-w-0 gap-1.5"
         data-test="state-filter"
     >
-        <Label v-if="labelled" class="text-xs text-muted-foreground"
-            >State</Label
-        >
+        <Label class="text-xs text-muted-foreground">State</Label>
         <Combobox
             v-model="selectedState"
             placeholder="All states"
@@ -185,12 +173,10 @@ const routeOptions = computed(() =>
 
     <div
         v-if="districts.length > 0"
-        class="grid w-full gap-1.5 sm:w-[180px]"
+        class="grid min-w-0 gap-1.5"
         data-test="district-filter"
     >
-        <Label v-if="labelled" class="text-xs text-muted-foreground"
-            >District</Label
-        >
+        <Label class="text-xs text-muted-foreground">District</Label>
         <Combobox
             v-model="selectedDistrict"
             placeholder="All districts"
@@ -199,10 +185,8 @@ const routeOptions = computed(() =>
         />
     </div>
 
-    <div class="grid w-full gap-1.5 sm:w-[200px]" data-test="location-filter">
-        <Label v-if="labelled" class="text-xs text-muted-foreground"
-            >Location</Label
-        >
+    <div class="grid min-w-0 gap-1.5" data-test="location-filter">
+        <Label class="text-xs text-muted-foreground">Location</Label>
         <Combobox
             v-model="selectedLocation"
             placeholder="All locations"
@@ -211,10 +195,8 @@ const routeOptions = computed(() =>
         />
     </div>
 
-    <div class="grid w-full gap-1.5 sm:w-[180px]" data-test="route-filter">
-        <Label v-if="labelled" class="text-xs text-muted-foreground"
-            >Route</Label
-        >
+    <div class="grid min-w-0 gap-1.5" data-test="route-filter">
+        <Label class="text-xs text-muted-foreground">Route</Label>
         <Combobox
             v-model="selectedRoute"
             placeholder="All routes"
