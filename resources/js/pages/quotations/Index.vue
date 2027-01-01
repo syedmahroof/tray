@@ -3,6 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     ChartColumn,
     CircleCheckBig,
+    CornerDownRight,
     Download,
     Eye,
     FileText,
@@ -107,6 +108,20 @@ defineOptions({
         breadcrumbs: [{ title: 'Quotations', href: index() }],
     },
 });
+
+/**
+ * Whether the row sits under a later version of the same quotation.
+ */
+function isOlderVersion(index: number): boolean {
+    const quotation = props.quotations.data[index];
+    const previous = props.quotations.data[index - 1];
+
+    return (
+        previous !== undefined &&
+        (previous.parent_id ?? previous.id) ===
+            (quotation.parent_id ?? quotation.id)
+    );
+}
 
 const search = ref(props.filters.search ?? '');
 const branchId = ref(
@@ -374,6 +389,11 @@ const sendEmail = () => {
                                 {{ (quotations.from ?? 1) + index }}
                             </TableCell>
                             <TableCell class="font-medium">
+                                <CornerDownRight
+                                    v-if="isOlderVersion(index)"
+                                    class="mr-1.5 ml-3 inline size-4 text-muted-foreground"
+                                    aria-label="Older version"
+                                />
                                 <Link
                                     :href="show(quotation.id)"
                                     class="font-semibold text-foreground hover:underline"

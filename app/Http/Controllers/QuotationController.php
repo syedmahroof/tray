@@ -86,7 +86,7 @@ class QuotationController extends Controller
                 })
                 ->when($status, fn ($query) => $query->where('status', $status))
                 ->when($createdBy, fn ($query) => $query->where('created_by', $createdBy))
-                ->latest()
+                ->groupedByRevision()
                 ->paginate(15)
                 ->withQueryString(),
             'statuses' => Quotation::STATUSES,
@@ -122,7 +122,7 @@ class QuotationController extends Controller
             })
             ->when($request->input('status'), fn ($query, $value) => $query->where('status', $value))
             ->when($request->input('created_by'), fn ($query, $value) => $query->where('created_by', $value))
-            ->latest()
+            ->groupedByRevision()
             ->get();
 
         $rows = $quotations->map(fn (Quotation $quotation): array => [

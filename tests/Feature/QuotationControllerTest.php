@@ -930,6 +930,26 @@ test('the analytics page renders quotation metrics', function () {
             ->has('report.charts'));
 });
 
+test('the quotation index lists the latest revision above its original, whenever it was made', function () {
+    $branch = Branch::factory()->create();
+    $manager = User::factory()->create(['branch_id' => $branch->id]);
+    $manager->assignRole('Manager');
+    $original = Quotation::factory()->create(['branch_id' => $branch->id, 'number' => 'QT-1']);
+    Quotation::factory()->create(['branch_id' => $branch->id, 'number' => 'QT-2']);
+
+    $this->travel(3)->days();
+    $this->actingAs($manager)->post(route('quotations.revise', $original))->assertRedirect();
+    Quotation::factory()->create(['branch_id' => $branch->id, 'number' => 'QT-3']);
+    $this->travel(3)->days();
+    $this->actingAs($manager)->post(route('quotations.revise', $original))->assertRedirect();
+
+    $this->actingAs($manager)
+        ->get(route('quotations.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('quotations.data', fn ($rows) => collect($rows)->pluck('number')->all()
+                === ['QT-3', 'QT-2', 'QT-1-R3', 'QT-1-R2', 'QT-1']));
+});
+
 test('the quotation index can be filtered by status', function () {
     $admin = User::factory()->create();
     $admin->assignRole('Admin');

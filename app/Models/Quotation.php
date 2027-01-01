@@ -6,6 +6,8 @@ use App\Models\Concerns\BelongsToBranch;
 use App\Models\Scopes\BranchScope;
 use Database\Factories\QuotationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -167,6 +169,20 @@ class Quotation extends Model
     public function rootId(): int
     {
         return $this->parent_id ?? $this->id;
+    }
+
+    /**
+     * Newest quotation first, with each one's revisions kept beside it however
+     * much later they were made: the latest revision on top, the original last.
+     *
+     * @param  EloquentBuilder<Quotation>  $query
+     */
+    #[Scope]
+    protected function groupedByRevision(EloquentBuilder $query): void
+    {
+        $query->orderByRaw('COALESCE(quotations.parent_id, quotations.id) DESC')
+            ->orderByDesc('quotations.version')
+            ->orderByDesc('quotations.id');
     }
 
     /**
